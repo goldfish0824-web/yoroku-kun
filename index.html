@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>指導要録・所見作成アシスタント『要録くん』</title>
+    <style>
+        body { font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; background-color: #f4f7f6; color: #333; line-height: 1.6; margin: 0; padding: 20px; }
+        .container { max-width: 950px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 10px; font-size: 24px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .subtitle { text-align: center; font-size: 14px; color: #777; margin-bottom: 20px; }
+        h2 { font-size: 18px; color: #34495e; border-left: 5px solid #3498db; padding-left: 10px; margin-top: 25px; background: #f0f8ff; padding: 8px 10px; }
+        
+        .section-title { font-weight: bold; margin-top: 15px; margin-bottom: 8px; display: block; color: #555; border-bottom: 1px dotted #ccc; padding-bottom: 3px; font-size: 15px; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .checkbox-group label { background: #f9f9f9; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; transition: 0.2s; user-select: none; border: 1px solid #e0e0e0; position: relative; }
+        .checkbox-group input { display: none; }
+        .checkbox-group input:checked + span { font-weight: bold; }
+        .checkbox-group label:has(input:checked) { background: #3498db; color: white; border-color: #2980b9; box-shadow: 0 2px 4px rgba(52, 152, 219, 0.3); }
+
+        /* カスタムキーワード用スタイル */
+        .checkbox-group label.custom-keyword { background: #e8f5e9; border-color: #a5d6a7; }
+        .checkbox-group label.custom-keyword:has(input:checked) { background: #43a047; border-color: #2e7d32; }
+        .checkbox-group label.custom-keyword .delete-btn { 
+            display: inline-block; 
+            margin-left: 5px; 
+            color: #c62828; 
+            font-weight: bold; 
+            cursor: pointer;
+            padding: 0 3px;
+            border-radius: 50%;
+            font-size: 12px;
+        }
+        .checkbox-group label.custom-keyword .delete-btn:hover { background: rgba(198, 40, 40, 0.2); }
+        .checkbox-group label.custom-keyword:has(input:checked) .delete-btn { color: #ffcdd2; }
+
+        /* キーワード追加エリア */
+        .add-keyword-area { margin-bottom: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .add-keyword-area input[type="text"] { padding: 6px 10px; border: 1px solid #a5d6a7; border-radius: 4px; font-size: 13px; width: 200px; background: #f1f8e9; }
+        .add-keyword-area button { padding: 6px 12px; background: #66bb6a; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .add-keyword-area button:hover { background: #43a047; }
+
+        textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; box-sizing: border-box; resize: vertical; margin-bottom: 10px; background-color: #fffcf5; }
+        
+        /* コントロールエリア */
+        .controls { display: flex; gap: 10px; margin-top: 20px; align-items: center; background: #f0f0f0; padding: 15px; border-radius: 5px; justify-content: center; }
+        input[type="number"] { padding: 8px; border-radius: 4px; border: 1px solid #ccc; width: 80px; font-size: 16px; text-align: center; }
+        
+        /* 一括入力用の文字数設定 */
+        .controls-batch { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; align-items: center; background: #e8f4f8; padding: 15px; border-radius: 5px; justify-content: center; border: 1px solid #b8d4e3; }
+        .char-count-item { display: flex; align-items: center; gap: 5px; }
+        .char-count-item label { font-weight: bold; font-size: 13px; white-space: nowrap; }
+        
+        .btn-area { margin-top: 30px; text-align: center; padding-top: 20px; border-top: 1px solid #eee; }
+        .copy-reset-wrapper { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 10px; }
+        .buttons-column { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .spreadsheet-option { display: flex; flex-direction: column; align-items: flex-start; }
+        .spreadsheet-option label { display: inline-flex; align-items: center; cursor: pointer; font-size: 14px; }
+        .spreadsheet-option input[type="checkbox"] { margin-right: 6px; width: 16px; height: 16px; cursor: pointer; }
+        .spreadsheet-option .hint { font-size: 11px; color: #777; }
+        .btn { padding: 12px 25px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; margin: 5px; transition: 0.3s; color: white; }
+        
+        .btn-copy { background-color: #27ae60; box-shadow: 0 4px 0 #219150; width: 300px; }
+        .btn-copy:active { box-shadow: 0 2px 0 #219150; transform: translateY(2px); }
+        .btn-copy:hover { background-color: #2ecc71; }
+        
+        .btn-reset { background-color: #e74c3c; box-shadow: 0 4px 0 #c0392b; width: 300px; }
+        .btn-reset:active { box-shadow: 0 2px 0 #c0392b; transform: translateY(2px); }
+        .btn-reset:hover { background-color: #ec7063; }
+        
+        .btn-chatgpt { background-color: #74aa9c; }
+        .btn-chatgpt:hover { background-color: #5e8e82; }
+        
+        .btn-gemini { background-color: #4285f4; }
+        .btn-gemini:hover { background-color: #3367d6; }
+
+        .note { font-size: 12px; color: #777; margin-top: 10px; }
+        
+        /* タブ切り替え */
+        .tab-wrap { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 1px solid #ccc; flex-wrap: wrap;}
+        .tab-btn { padding: 10px 20px; cursor: pointer; background: #eee; border-radius: 5px 5px 0 0; border: 1px solid #ccc; border-bottom: none; color: #777; flex-grow: 1; text-align: center; max-width: 300px;}
+        .tab-btn.active { background: #fff; font-weight: bold; border-bottom: 1px solid #fff; margin-bottom: -1px; color: #333; border-top: 3px solid #3498db; }
+        .tab-btn.batch-tab { background: #fff3e0; border-color: #ffcc80; }
+        .tab-btn.batch-tab.active { background: #fff; border-top: 3px solid #ff9800; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .guidance-box { background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 10px; border-radius: 4px; font-size: 13px; margin-bottom: 15px; }
+        .guidance-box.batch { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
+        .guidance-box.custom-hint { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; font-size: 12px; margin-top: -5px; }
+
+        /* 追加スタイル: 特別活動フォーム用 */
+        .control-group { margin-bottom: 15px; padding: 15px; background: #f9f9f9; border-radius: 5px; border: 1px solid #eee; }
+        .control-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
+        select, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 14px; margin-bottom: 5px; }
+        .custom-input { display: none; margin-top: 5px; border-color: #3498db; background-color: #f0f8ff; }
+        .custom-input.active { display: block; }
+
+        /* 一括入力タブ用のセクション区切り */
+        .batch-section { border: 2px solid #e0e0e0; border-radius: 8px; padding: 15px; margin-bottom: 20px; background: #fafafa; }
+        .batch-section h2 { margin-top: 0; }
+        
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>指導要録・所見作成アシスタント『要録くん』</h1>
+    
+    <div class="tab-wrap">
+        <div class="tab-btn batch-tab active" onclick="switchTab('batch')">一括入力</div>
+        <div class="tab-btn" onclick="switchTab('learning')">(1) 学習における特徴</div>
+        <div class="tab-btn" onclick="switchTab('special')">(2) 特別活動の記録</div>
+        <div class="tab-btn" onclick="switchTab('behavior')">(3) 行動の特徴・特技</div>
+    </div>
+
+    <!-- 一括入力タブ -->
+    <div id="tab-batch" class="tab-content active">
+        <div class="guidance-box batch">
+            💡 このタブでは、(1)学習における特徴、(2)特別活動の記録、(3)行動の特徴・特技の3項目をまとめて入力し、一度にプロンプトを生成できます。
+        </div>
+        <div class="guidance-box custom-hint">
+            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
+        </div>
+
+        <!-- (1) 学習における特徴 -->
+        <div class="batch-section">
+            <h2>(1) 学習における特徴等</h2>
+
+            <span class="section-title">学習姿勢・意欲</span>
+            <div class="checkbox-group" id="batch-learning-attitude"></div>
+            <div class="add-keyword-area">
+                <input type="text" id="batch-add-learning-attitude" placeholder="キーワードを入力">
+                <button onclick="addCustomKeyword('learning-attitude', 'batch-add-learning-attitude')">＋ 追加</button>
+            </div>
+
+            <span class="section-title">成果・能力</span>
+            <div class="checkbox-group" id="batch-learning-results"></div>
+            <div class="add-keyword-area">
+                <input type="text" id="batch-add-learning-results" placeholder="キーワードを入力">
+                <button onclick="addCustomKeyword('learning-results', 'batch-add-learning-results')">＋ 追加</button>
+            </div>
+
+            <span class="section-title" style="color:#d35400;">★特記事項（優先して記述されます）</span>
+            <textarea id="batch-free-text-learning" placeholder="例：特に英語の長文読解に力を入れた。数学の難問にも粘り強く取り組んだ。5教科を中心に学習した。"></textarea>
+        </div>
+
+        <!-- (2) 特別活動の記録 -->
+        <div class="batch-section">
+            <h2>(2) 特別活動に関する事実及び所見</h2>
+            
+            <div class="control-group">
+                <label>活動パターン選択</label>
+                <select id="batch-term-select" onchange="updateBatchSpecialForm()">
+                    <option value="separate">前期と後期で別々の係</option>
+                    <option value="both">前後期ともに同じ係</option>
+                </select>
+            </div>
+
+            <div id="batch-separate-fields">
+                <div class="control-group">
+                    <label>【前期】委員会・係</label>
+                    <select id="batch-committee-early" onchange="updateBatchWorkContent('early')"></select>
+                    <label style="margin-top:10px;">前期の主な仕事内容</label>
+                    <select id="batch-work-early" onchange="checkBatchCustomInput('early')"></select>
+                    <input type="text" id="batch-custom-early" class="custom-input" placeholder="前期の仕事内容を自由に入力してください">
+                </div>
+                <div class="control-group">
+                    <label>【後期】委員会・係</label>
+                    <select id="batch-committee-late" onchange="updateBatchWorkContent('late')"></select>
+                    <label style="margin-top:10px;">後期の主な仕事内容</label>
+                    <select id="batch-work-late" onchange="checkBatchCustomInput('late')"></select>
+                    <input type="text" id="batch-custom-late" class="custom-input" placeholder="後期の仕事内容を自由に入力してください">
+                </div>
+            </div>
+
+            <div id="batch-both-fields" style="display:none;">
+                <div class="control-group">
+                    <label>【前後期】委員会・係</label>
+                    <select id="batch-committee-both" onchange="updateBatchWorkContent('both')"></select>
+                    <label style="margin-top:10px;">主な仕事内容</label>
+                    <select id="batch-work-both" onchange="checkBatchCustomInput('both')"></select>
+                    <input type="text" id="batch-custom-both" class="custom-input" placeholder="仕事内容を自由に入力してください">
+                    
+                    <label style="margin-top:10px;">取り組みの姿勢（文末調整）</label>
+                    <select id="batch-work-suffix">
+                        <option value="意欲的に仕事に取り組むことができた。">意欲的に仕事に取り組むことができた。</option>
+                        <option value="熱心に仕事に取り組むことができた。">熱心に仕事に取り組むことができた。</option>
+                        <option value="最後まで責任を持って取り組むことができた。">最後まで責任を持って取り組むことができた。</option>
+                        <option value="周囲と協力して円滑に進めることができた。">周囲と協力して円滑に進めることができた。</option>
+                    </select>
+                </div>
+            </div>
+
+            <span class="section-title" style="color:#d35400;">★追加の自由記述（特記事項など）</span>
+            <textarea id="batch-free-text-special" placeholder="上記で選択した内容に加え、特筆すべきエピソードがあれば入力してください。"></textarea>
+        </div>
+
+        <!-- (3) 行動の特徴・特技 -->
+        <div class="batch-section">
+            <h2>(3) 行動の特徴、特技等</h2>
+            
+            <span class="section-title">性格・人柄</span>
+            <div class="checkbox-group" id="batch-personality"></div>
+            <div class="add-keyword-area">
+                <input type="text" id="batch-add-personality" placeholder="キーワードを入力">
+                <button onclick="addCustomKeyword('personality', 'batch-add-personality')">＋ 追加</button>
+            </div>
+
+            <span class="section-title">対人関係・集団生活</span>
+            <div class="checkbox-group" id="batch-interpersonal"></div>
+            <div class="add-keyword-area">
+                <input type="text" id="batch-add-interpersonal" placeholder="キーワードを入力">
+                <button onclick="addCustomKeyword('interpersonal', 'batch-add-interpersonal')">＋ 追加</button>
+            </div>
+
+            <span class="section-title">活動・特技</span>
+            <div class="checkbox-group" id="batch-activities"></div>
+            <div class="add-keyword-area">
+                <input type="text" id="batch-add-activities" placeholder="キーワードを入力">
+                <button onclick="addCustomKeyword('activities', 'batch-add-activities')">＋ 追加</button>
+            </div>
+
+            <span class="section-title" style="color:#d35400;">★特記事項・エピソード（優先して記述されます）</span>
+            <textarea id="batch-free-text-behavior" placeholder="例：文化祭でクラスの中心となって活躍した。〇〇部で県大会に出場した。困っている友人を助ける姿が見られた。"></textarea>
+        </div>
+
+        <div class="controls-batch">
+            <span style="font-weight:bold; margin-right: 10px;">文字数目安:</span>
+            <div class="char-count-item">
+                <label>(1)学習:</label>
+                <input type="number" id="batch-char-learning" value="40" min="10" step="10">
+                <span>字</span>
+            </div>
+            <div class="char-count-item">
+                <label>(2)特別活動:</label>
+                <input type="number" id="batch-char-special" value="60" min="10" step="10">
+                <span>字</span>
+            </div>
+            <div class="char-count-item">
+                <label>(3)行動:</label>
+                <input type="number" id="batch-char-behavior" value="60" min="10" step="10">
+                <span>字</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- (1) 学習における特徴タブ -->
+    <div id="tab-learning" class="tab-content">
+        <h2>(1) 学習における特徴等</h2>
+        <div class="guidance-box">
+            💡 ポイント: 進路実現、苦手科目の克服、授業態度などを中心に記述します。
+        </div>
+        <div class="guidance-box custom-hint">
+            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
+        </div>
+
+        <span class="section-title">学習姿勢・意欲</span>
+        <div class="checkbox-group" id="single-learning-attitude"></div>
+        <div class="add-keyword-area">
+            <input type="text" id="single-add-learning-attitude" placeholder="キーワードを入力">
+            <button onclick="addCustomKeyword('learning-attitude', 'single-add-learning-attitude')">＋ 追加</button>
+        </div>
+
+        <span class="section-title">成果・能力</span>
+        <div class="checkbox-group" id="single-learning-results"></div>
+        <div class="add-keyword-area">
+            <input type="text" id="single-add-learning-results" placeholder="キーワードを入力">
+            <button onclick="addCustomKeyword('learning-results', 'single-add-learning-results')">＋ 追加</button>
+        </div>
+
+        <span class="section-title" style="color:#d35400;">★特記事項（優先して記述されます）</span>
+        <textarea id="free-text-learning" placeholder="例：特に英語の長文読解に力を入れた。数学の難問にも粘り強く取り組んだ。5教科を中心に学習した。"></textarea>
+    </div>
+
+    <!-- (2) 特別活動の記録タブ -->
+    <div id="tab-special" class="tab-content">
+        <h2>(2) 特別活動に関する事実及び所見</h2>
+        
+        <div class="control-group">
+            <label>活動パターン選択</label>
+            <select id="term-select" onchange="updateSpecialForm()">
+                <option value="separate">前期と後期で別々の係</option>
+                <option value="both">前後期ともに同じ係</option>
+            </select>
+        </div>
+
+        <div id="separate-fields">
+            <div class="control-group">
+                <label>【前期】委員会・係</label>
+                <select id="committee-early" onchange="updateWorkContent('early')"></select>
+                <label style="margin-top:10px;">前期の主な仕事内容</label>
+                <select id="work-early" onchange="checkCustomInput('early')"></select>
+                <input type="text" id="custom-early" class="custom-input" placeholder="前期の仕事内容を自由に入力してください">
+            </div>
+            <div class="control-group">
+                <label>【後期】委員会・係</label>
+                <select id="committee-late" onchange="updateWorkContent('late')"></select>
+                <label style="margin-top:10px;">後期の主な仕事内容</label>
+                <select id="work-late" onchange="checkCustomInput('late')"></select>
+                <input type="text" id="custom-late" class="custom-input" placeholder="後期の仕事内容を自由に入力してください">
+            </div>
+        </div>
+
+        <div id="both-fields" style="display:none;">
+            <div class="control-group">
+                <label>【前後期】委員会・係</label>
+                <select id="committee-both" onchange="updateWorkContent('both')"></select>
+                <label style="margin-top:10px;">主な仕事内容</label>
+                <select id="work-both" onchange="checkCustomInput('both')"></select>
+                <input type="text" id="custom-both" class="custom-input" placeholder="仕事内容を自由に入力してください">
+                
+                <label style="margin-top:10px;">取り組みの姿勢（文末調整）</label>
+                <select id="work-suffix">
+                    <option value="意欲的に仕事に取り組むことができた。">意欲的に仕事に取り組むことができた。</option>
+                    <option value="熱心に仕事に取り組むことができた。">熱心に仕事に取り組むことができた。</option>
+                    <option value="最後まで責任を持って取り組むことができた。">最後まで責任を持って取り組むことができた。</option>
+                    <option value="周囲と協力して円滑に進めることができた。">周囲と協力して円滑に進めることができた。</option>
+                </select>
+            </div>
+        </div>
+
+        <span class="section-title" style="color:#d35400;">★追加の自由記述（特記事項など）</span>
+        <textarea id="free-text-special" placeholder="上記で選択した内容に加え、特筆すべきエピソードがあれば入力してください。"></textarea>
+    </div>
+
+    <!-- (3) 行動の特徴・特技タブ -->
+    <div id="tab-behavior" class="tab-content">
+        <h2>(3) 行動の特徴、特技等</h2>
+        <div class="guidance-box">
+            💡 ポイント: 性格、対人関係、部活動への取り組みなどを記述します。
+        </div>
+        <div class="guidance-box custom-hint">
+            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
+        </div>
+        
+        <span class="section-title">性格・人柄</span>
+        <div class="checkbox-group" id="single-personality"></div>
+        <div class="add-keyword-area">
+            <input type="text" id="single-add-personality" placeholder="キーワードを入力">
+            <button onclick="addCustomKeyword('personality', 'single-add-personality')">＋ 追加</button>
+        </div>
+
+        <span class="section-title">対人関係・集団生活</span>
+        <div class="checkbox-group" id="single-interpersonal"></div>
+        <div class="add-keyword-area">
+            <input type="text" id="single-add-interpersonal" placeholder="キーワードを入力">
+            <button onclick="addCustomKeyword('interpersonal', 'single-add-interpersonal')">＋ 追加</button>
+        </div>
+
+        <span class="section-title">活動・特技</span>
+        <div class="checkbox-group" id="single-activities"></div>
+        <div class="add-keyword-area">
+            <input type="text" id="single-add-activities" placeholder="キーワードを入力">
+            <button onclick="addCustomKeyword('activities', 'single-add-activities')">＋ 追加</button>
+        </div>
+
+        <span class="section-title" style="color:#d35400;">★特記事項・エピソード（優先して記述されます）</span>
+        <textarea id="free-text-behavior" placeholder="例：文化祭でクラスの中心となって活躍した。〇〇部で県大会に出場した。困っている友人を助ける姿が見られた。"></textarea>
+    </div>
+
+    <hr>
+
+    <!-- 個別タブ用の文字数設定（一括入力タブ以外で表示） -->
+    <div class="controls" id="single-char-controls">
+        <label style="font-weight:bold;">作成する文字数目安: </label>
+        <input type="number" id="char-count" value="40" min="10" step="10">
+        <span>文字程度</span>
+    </div>
+
+    <div class="btn-area">
+        <div class="copy-reset-wrapper">
+            <div class="buttons-column">
+                <button class="btn btn-copy" onclick="copyPrompt()">📋 プロンプトをコピーする</button>
+                <button class="btn btn-reset" onclick="resetAllInputs()">🔄 入力内容をリセット</button>
+            </div>
+            <div class="spreadsheet-option">
+                <label>
+                    <input type="checkbox" id="spreadsheet-output">
+                    <span>スプレッドシートで出力する</span>
+                </label>
+                <span class="hint">(ここにチェックを入れると、プロンプトに<br>スプレッドシートの形式で出力する指示が追加されます)</span>
+            </div>
+        </div>
+        <p style="margin-top:20px; margin-bottom:10px; font-weight:bold;">② 使いたいAIを開いて「貼り付け」</p>
+        <a href="https://gemini.google.com/" target="_blank" class="btn btn-gemini">Geminiを開く</a>
+        <a href="https://chatgpt.com/" target="_blank" class="btn btn-chatgpt">ChatGPTを開く</a>
+        <p class="note">※AIの画面が開いたら、入力欄で右クリックして「貼り付け」てください。</p>
+    </div>
+</div>
+
+<script>
+    // デフォルトキーワードデータ
+    const defaultKeywords = {
+        'learning-attitude': [
+            "進路実現に向けて努力", "苦手科目の克服に努める", "得意科目を伸ばす", "真剣に授業に取り組む",
+            "努力を惜しまない", "手を抜くことなく努力", "自主学習に励む", "計画的に取り組む",
+            "根気強い", "高い目的意識", "地道に努力", "質問をする", "意欲的", "探究心がある",
+            "粘り強い", "集中力がある", "丁寧に取り組む", "勤勉", "自主的", "課題提出が良好",
+            "聞く姿勢が良い", "準備万端", "反復練習を厭わない", "向上心がある", "予習復習の励行", "ノート整理が上手",
+            "知的好奇心が旺盛", "自発的に学習", "着実に努力", "謙虚な気持ちで努力", "注意深く取り組む",
+            "学習習慣が確立", "落ち着いた学習態度", "学習意欲が高い", "自己をのばそうとする", "真面目に努力",
+            "目標に向かって前進", "困難にも立ち向かう", "最後までやり抜く"
+        ],
+        'learning-results': [
+            "高い成績を収めた", "成績を維持した", "成果を上げた", "全教科まんべんなく",
+            "論理的思考力", "表現力が豊か", "理解が早い", "独創的", "発表が得意", "多角的な視点",
+            "分析力が高い", "応用力がある", "知識が豊富", "疑問を持ち解決する", "関連付けて考える",
+            "柔軟な発想", "要点を捉えるのが上手", "活用力が高い", "正確に処理できる",
+            "語彙が豊か", "的確に書き表せる", "計画性に富む", "処理がテキパキ", "判断力がある",
+            "主体的に考える", "自己の意見を堂々と発表", "洞察力がある", "成績が向上した", "学力が伸びた"
+        ],
+        'personality': [
+            "明朗快活", "温厚で誠実", "穏やかで優しい", "素直で礼儀正しい", "真面目", "落ち着きがある",
+            "芯が強い", "正義感が強い", "粘り強い", "感受性豊か", "愛嬌がある", "ユーモアがある",
+            "明朗", "快活", "実直", "忍耐強い", "努力家", "几帳面", "根気強い", "謙虚", "慎重",
+            "度胸がある", "精神的に安定している", "前向き", "情緒が安定している",
+            "誠実", "温和", "温順", "物静か", "善良", "純真", "思慮深い", "控えめ", "主体的",
+            "楽天的", "意志が強い", "心配りが細やか", "純朴"
+        ],
+        'interpersonal': [
+            "級友からの信頼が厚い", "誰とでも分け隔てなく接する", "協調性に富む", "リーダーシップがある",
+            "思いやりがある", "フォロワーシップ", "ムードメーカー", "場を和ませる", "他者に寛容",
+            "配慮ができる", "責任感", "世話好き", "誰とでも仲良くできる", "公正", "助け合いの精神",
+            "人望が厚い", "調整役が得意", "コミュニケーション能力が高い", "友好的",
+            "親しまれている", "奉仕的によく働く", "周囲に明るい雰囲気を与える", "面倒見が良い",
+            "まとめ役として活躍", "他人の意見を尊重", "他人の立場で考える", "友人と協力できる",
+            "相手の立場を理解", "周囲への気配りができる"
+        ],
+        'activities': [
+            "部活動に熱心", "行事で活躍", "責任感が強い", "率先して行動",
+            "最後までやり遂げる", "困難を乗り越える", "ボランティア活動に参加"
+        ]
+    };
+
+    // カスタムキーワードをlocalStorageから読み込み
+    function getCustomKeywords(category) {
+        const stored = localStorage.getItem('customKeywords_' + category);
+        return stored ? JSON.parse(stored) : [];
+    }
+
+    // カスタムキーワードをlocalStorageに保存
+    function saveCustomKeywords(category, keywords) {
+        localStorage.setItem('customKeywords_' + category, JSON.stringify(keywords));
+    }
+
+    // キーワードのHTMLを生成
+    function createKeywordLabel(value, displayText, isCustom = false) {
+        const label = document.createElement('label');
+        if (isCustom) {
+            label.className = 'custom-keyword';
+        }
+        
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = value;
+        
+        const span = document.createElement('span');
+        span.textContent = displayText;
+        
+        label.appendChild(checkbox);
+        label.appendChild(span);
+        
+        if (isCustom) {
+            const deleteBtn = document.createElement('span');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = '×';
+            deleteBtn.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                deleteCustomKeyword(value, label.closest('.checkbox-group').id.replace('batch-', '').replace('single-', ''));
+            };
+            label.appendChild(deleteBtn);
+        }
+        
+        return label;
+    }
+
+    // キーワード一覧を描画（バッチ用とシングル用の両方）
+    function renderKeywords(category) {
+        const defaultList = defaultKeywords[category] || [];
+        const customList = getCustomKeywords(category);
+        
+        // batch用
+        const batchContainer = document.getElementById('batch-' + category);
+        if (batchContainer) {
+            batchContainer.innerHTML = '';
+            defaultList.forEach(kw => {
+                batchContainer.appendChild(createKeywordLabel(kw, kw, false));
+            });
+            customList.forEach(kw => {
+                batchContainer.appendChild(createKeywordLabel(kw, kw, true));
+            });
+        }
+        
+        // single用
+        const singleContainer = document.getElementById('single-' + category);
+        if (singleContainer) {
+            singleContainer.innerHTML = '';
+            defaultList.forEach(kw => {
+                singleContainer.appendChild(createKeywordLabel(kw, kw, false));
+            });
+            customList.forEach(kw => {
+                singleContainer.appendChild(createKeywordLabel(kw, kw, true));
+            });
+        }
+    }
+
+    // カスタムキーワードを追加
+    function addCustomKeyword(category, inputId) {
+        const input = document.getElementById(inputId);
+        const keyword = input.value.trim();
+        
+        if (!keyword) {
+            alert('キーワードを入力してください。');
+            return;
+        }
+        
+        // 重複チェック
+        const defaultList = defaultKeywords[category] || [];
+        const customList = getCustomKeywords(category);
+        
+        if (defaultList.includes(keyword) || customList.includes(keyword)) {
+            alert('このキーワードは既に存在します。');
+            return;
+        }
+        
+        // 追加して保存
+        customList.push(keyword);
+        saveCustomKeywords(category, customList);
+        
+        // 再描画
+        renderKeywords(category);
+        
+        // 入力欄をクリア
+        input.value = '';
+    }
+
+    // カスタムキーワードを削除
+    function deleteCustomKeyword(keyword, category) {
+        if (!confirm(`「${keyword}」を削除しますか？`)) {
+            return;
+        }
+        
+        let customList = getCustomKeywords(category);
+        customList = customList.filter(kw => kw !== keyword);
+        saveCustomKeywords(category, customList);
+        
+        // 再描画
+        renderKeywords(category);
+    }
+
+    // 委員会・係の仕事内容データ (Excelデータより)
+    const committeeData = {
+    "室長": [
+        "クラスのまとめ役として、号令やLTの進行に尽力した。",
+        "行事や集会において、周囲への指示や整列を率先して行った。",
+        "級友の意見を集約し、より良いクラス作りに貢献した。",
+        "集団の規律維持に努め、授業開始時の挨拶や整列を確実に行わせた。",
+        "行事の際、クラスの団結を図るために率先して声を掛けた。"
+    ],
+    "副室長": [
+        "室長を補佐し、クラス活動が円滑に進むよう配慮した。",
+        "配付物の管理や掲示物の更新を、責任を持って全うした。",
+        "室長不在時には代行を務め、集団を冷静にまとめた。",
+        "室長のサポート役に徹し、話し合いの場が円滑に進むよう調整を行った。",
+        "室長の活動を支え、クラス内のコミュニケーションが円滑になるよう尽力した。"
+    ],
+    "財務委員": [
+        "会計報告の確認を丁寧に行い、職責を全うした。",
+        "会計報告の作成において、ミスのないよう細心の注意を払った。",
+        "現金の取り扱いを極めて慎重に行い、会計報告の透明性を確保した。",
+        "正確な事務処理を行い、クラス会計の健全な運営を陰ながら支えた。",
+        "収支の記録を正確に管理し、信頼される会計業務を遂行した。"
+    ],
+    "文化委員": [
+        "文化祭の企画・運営において、クラスの活動に貢献した。",
+        "クラス企画の準備で、独創的なアイデアを提案し活躍した。",
+        "文化祭において裏方の仕事を引き受け、クラス企画の完成度を高めるのに貢献した。",
+        "ステージ発表の準備において、音響や照明の担当者と協力して円滑な運営に努めた。",
+        "クラス展示や企画の成功を目指し、メンバーの意見調整や準備の橋渡しを担った。"
+    ],
+    "体育委員": [
+        "体育祭運営の中心となり、行事を円滑に進めた。",
+        "体育授業の準備や片付けを、毎回率先して責任を持って行った。",
+        "競技のルール説明や審判業務において、公正な判断に努めた。",
+        "球技大会のメンバー選出において、公平な視点で意見を調整し合意を形成した。",
+        "体育行事での用具準備や競技補助に、周囲と連携して熱心に取り組んだ。"
+    ],
+    "国際交流委員": [
+        "留学生への対応や、海外交流行事の運営に積極的に携わった。",
+        "異文化理解を深めるための掲示物作成に、意欲的に取り組んだ。",
+        "日本文化を紹介する掲示物の作成で、視覚的に分かりやすい工夫を凝らした。",
+        "多様な文化を尊重し、クラスメイトが海外文化に親しめるような機会を演出した。",
+        "学校行事における異文化交流の推進役として、情報発信を積極的に行った。"
+    ],
+    "福祉委員": [
+        "エコキャップ回収活動等の奉仕活動に、中心となって尽力した。",
+        "赤い羽根募金の呼びかけを丁寧に行い、福祉意識の向上に貢献した。",
+        "地域との交流行事において、細やかな配慮を持って行動した。",
+        "エコキャップ回収活動等の奉仕活動に、中心となって尽力した。",
+        "募金活動の呼びかけを熱心に行い、周囲の福祉意識を高める役割を果たした。"
+    ],
+    "保健委員": [
+        "水質検査等の学校衛生管理に、責任を持って携わった。",
+        "健康観察の集計を正確に行い、クラスの健康管理を支えた。",
+        "換気や消毒の呼びかけを徹底し、感染症予防に尽力した。",
+        "保健だよりの掲示を行い、クラスへの健康管理の注意喚起に貢献した。",
+        "健康管理の大切さを伝え、クラス全員が健やかに過ごせるよう環境面から貢献した。"
+    ],
+    "広報委員": [
+        "昼の放送や行事のアナウンスを担当し、意欲的に取り組んだ。",
+        "連絡事項の掲示や放送を、聞き取りやすく正確に行うよう努めた。",
+        "お昼休みの放送や行事でのアナウンスを、意欲的に担当した。",
+        "連絡事項を掲示板へ見やすく配置し、情報の周知徹底に尽力した。",
+        "校内の出来事や大切な情報を迅速にキャッチし、的確に周知する役割を果たした。"
+    ],
+    "環境美化委員": [
+        "掃除用具の管理や、教室のワックスがけ作業を完遂した。",
+        "美化点検の際には、細かい部分まで丁寧に清掃を呼びかけた。",
+        "分別収集の指導を徹底し、美化意識の向上に大きく貢献した。",
+        "放課後の美化活動において、教室のワックスがけ作業を完遂した。",
+        "清掃用具の点検や整理整頓を継続的に行い、校内の美化に努めた。"
+    ],
+    "図書委員": [
+        "図書館だよりの制作や、新刊の告知・掲示を責任を持って行った。",
+        "図書の貸出業務を正確に行い、利用者が快適に過ごせるよう努めた。",
+        "図書館内の装飾や整理整頓において、独自の工夫を取り入れ活躍した。",
+        "図書館だよりの制作や新刊の告知活動を、責任を持って行った。",
+        "返却期限の遵守を丁寧に呼びかけ、蔵書管理の適正化に努めた。"
+    ],
+    "選挙管理委員": [
+        "選挙の運営において、自身の仕事に責任を持って全うした。",
+        "選挙での開票作業において、慎重かつ正確な作業に努めた。",
+        "立会演説会の設営や進行が円滑に進むよう、周囲と協力した。",
+        "選挙の運営、開票作業において、慎重かつ正確な作業に努めた。",
+        "厳正かつ公平な選挙が行われるよう、ルールの遵守と円滑な運営に徹した。"
+    ],
+    "進路委員": [
+        "進路関係の冊子の運搬や配布を行い、情報提供に努めた。",
+        "大学や専門学校のパンフレット管理を丁寧に行い、情報提供に努めた。",
+        "大学や専門学校のパンフレットをクラスに配付し、情報提供に努めた。",
+        "将来の選択肢を広げるための情報を整理し、クラスメイトの進路意識向上を支援した。",
+        "進路指導室の整理や情報のアップデートを行い、共有の効率化に貢献した。"
+    ],
+    "風紀委員": [
+        "朝の挨拶運動に参加し、明るい校風作りに積極的に貢献した。",
+        "登下校時の交通マナー遵守を、粘り強く呼びかけに努めた。",
+        "駐輪場の自転車整頓を行い、安全で整然とした環境づくりに貢献した。",
+        "落ち着いた学習環境を守るため、日頃から身だしなみやマナーの向上を呼びかけた。",
+        "校内の規律を重んじ、安全で過ごしやすい学校生活の維持に貢献した。"
+    ],
+    "書記": [
+        "学級内での決議事項を正確に記録し、議事録として全うした。",
+        "クラスの連絡事項を分かりやすく板書し、情報の共有に貢献した。",
+        "クラスの決定事項を速やかにまとめ、情報の共有を確実に行った。",
+        "係活動の集計業務において、ミスのない正確な作業を心掛けた。",
+        "クラスの議論の要点を的確に抽出し、後から振り返りやすい記録の作成に努めた。"
+    ],
+    "HR委員": [
+        "「産業社会と人間」の授業で司会進行等を全うした。",
+        "「産業社会と人間」の授業で、見通しを持って着実に準備を進めた。",
+        "総合の授業で司会進行等の仕事を全うした。",
+        "総合の授業で、見通しを持って着実に準備を進めた。",
+        "授業やホームルームの進行管理を行い、効率的な話し合いの場を整えた。"
+    ],
+    "修学旅行委員": [
+        "行き先の調査や見学場所の選定において、中心となって活動した。",
+        "修学旅行のしおり作成で、見やすいレイアウトに工夫を凝らした。",
+        "旅行中のマナーや持ち物についての注意喚起を、事前にクラス内で行った。",
+        "クラスメイトの期待に応えるため、現地の情報を丁寧に精査した。",
+        "修学旅行の成功を目指し、準備段階から細部までこだわった。"
+    ],
+    "アルバム委員": [
+        "卒業アルバムの個人写真等の選定を丁寧に行った。",
+        "クラス紹介ページのレイアウトを、周囲と相談しながら作成した。",
+        "行事毎の撮影において、被写体の良さを引き出すよう工夫した。",
+        "アルバム用コメントの収集において、期限を守るよう粘り強く呼びかけた。",
+        "一生の思い出に残るページを作るため、クラスの魅力を引き出す編集に尽力した。"
+    ],
+    "教科委員": [
+        "課題の回収や配付物の配付を、責任を持って正確に行った。",
+        "提出状況のチェックを欠かさず行い、未提出者への催促に努めた。",
+        "教科担当者への連絡事項を、迅速かつ正確にクラスに伝達した。",
+        "提出課題の整理を整然と行い、提出状況の点検を確実に行った。",
+        "教科担任との連絡を密にし、学習活動が計画通りに進むようサポートした。"
+    ]
+};
+
+    // 個別タブ用の初期化
+    function initCommitteeSelects() {
+        const selects = ['early', 'late', 'both'];
+        selects.forEach(s => {
+            const el = document.getElementById('committee-' + s);
+            el.innerHTML = "";
+            Object.keys(committeeData).forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                el.appendChild(opt);
+            });
+            updateWorkContent(s);
+        });
+    }
+
+    // 一括入力タブ用の初期化
+    function initBatchCommitteeSelects() {
+        const selects = ['early', 'late', 'both'];
+        selects.forEach(s => {
+            const el = document.getElementById('batch-committee-' + s);
+            el.innerHTML = "";
+            Object.keys(committeeData).forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                el.appendChild(opt);
+            });
+            updateBatchWorkContent(s);
+        });
+    }
+
+    function updateWorkContent(type) {
+        const committee = document.getElementById('committee-' + type).value;
+        const workSelect = document.getElementById('work-' + type);
+        workSelect.innerHTML = "";
+        
+        if(committeeData[committee]){
+             committeeData[committee].forEach(text => {
+                const opt = document.createElement('option');
+                opt.value = text;
+                opt.textContent = text;
+                workSelect.appendChild(opt);
+            });
+        }
+
+        const customOpt = document.createElement('option');
+        customOpt.value = "CUSTOM";
+        customOpt.textContent = "自由記述(手入力)";
+        workSelect.appendChild(customOpt);
+
+        checkCustomInput(type);
+    }
+
+    function updateBatchWorkContent(type) {
+        const committee = document.getElementById('batch-committee-' + type).value;
+        const workSelect = document.getElementById('batch-work-' + type);
+        workSelect.innerHTML = "";
+        
+        if(committeeData[committee]){
+             committeeData[committee].forEach(text => {
+                const opt = document.createElement('option');
+                opt.value = text;
+                opt.textContent = text;
+                workSelect.appendChild(opt);
+            });
+        }
+
+        const customOpt = document.createElement('option');
+        customOpt.value = "CUSTOM";
+        customOpt.textContent = "自由記述(手入力)";
+        workSelect.appendChild(customOpt);
+
+        checkBatchCustomInput(type);
+    }
+
+    function checkCustomInput(type) {
+        const workVal = document.getElementById('work-' + type).value;
+        const customInput = document.getElementById('custom-' + type);
+        
+        if (workVal === "CUSTOM") {
+            customInput.classList.add('active');
+        } else {
+            customInput.classList.remove('active');
+        }
+    }
+
+    function checkBatchCustomInput(type) {
+        const workVal = document.getElementById('batch-work-' + type).value;
+        const customInput = document.getElementById('batch-custom-' + type);
+        
+        if (workVal === "CUSTOM") {
+            customInput.classList.add('active');
+        } else {
+            customInput.classList.remove('active');
+        }
+    }
+
+    function updateSpecialForm() {
+        const mode = document.getElementById('term-select').value;
+        document.getElementById('separate-fields').style.display = (mode === 'separate' ? 'block' : 'none');
+        document.getElementById('both-fields').style.display = (mode === 'both' ? 'block' : 'none');
+    }
+
+    function updateBatchSpecialForm() {
+        const mode = document.getElementById('batch-term-select').value;
+        document.getElementById('batch-separate-fields').style.display = (mode === 'separate' ? 'block' : 'none');
+        document.getElementById('batch-both-fields').style.display = (mode === 'both' ? 'block' : 'none');
+    }
+
+    let currentTab = 'batch';
+    const defaultCharCounts = { 'learning': 40, 'special': 60, 'behavior': 60 };
+
+    function switchTab(tabName) {
+        currentTab = tabName;
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        // 一括入力タブの場合は個別の文字数コントロールを非表示
+        if (tabName === 'batch') {
+            document.getElementById('single-char-controls').style.display = 'none';
+        } else {
+            document.getElementById('single-char-controls').style.display = 'flex';
+            if (defaultCharCounts[tabName]) {
+                document.getElementById('char-count').value = defaultCharCounts[tabName];
+            }
+        }
+    }
+
+    // 一括入力用のプロンプト生成
+    function generateBatchPrompt() {
+        const charLearning = document.getElementById('batch-char-learning').value;
+        const charSpecial = document.getElementById('batch-char-special').value;
+        const charBehavior = document.getElementById('batch-char-behavior').value;
+
+        // (1) 学習における特徴
+        const learningKeywords = Array.from(document.querySelectorAll('#batch-learning-attitude input:checked, #batch-learning-results input:checked')).map(i => i.value);
+        const learningFreeText = document.getElementById('batch-free-text-learning').value || 'なし';
+
+        // (2) 特別活動
+        const mode = document.getElementById('batch-term-select').value;
+        let specialInfo = "";
+        
+        const getBatchWork = (type) => {
+            const selectVal = document.getElementById('batch-work-' + type).value;
+            if (selectVal === 'CUSTOM') return document.getElementById('batch-custom-' + type).value;
+            return selectVal;
+        };
+
+        if (mode === 'separate') {
+            const ce = document.getElementById('batch-committee-early').value;
+            const we = getBatchWork('early');
+            const cl = document.getElementById('batch-committee-late').value;
+            const wl = getBatchWork('late');
+            specialInfo = `- 活動パターン: 前期・後期で別の係\n- 前期: ${ce}として「${we}」\n- 後期: ${cl}として「${wl}」`;
+        } else {
+            const cb = document.getElementById('batch-committee-both').value;
+            const wb = getBatchWork('both');
+            const suffix = document.getElementById('batch-work-suffix').value;
+            specialInfo = `- 活動パターン: 前後期で同じ係\n- 委員会・係: ${cb}\n- 仕事内容: 「${wb}」\n- 取り組みの姿勢: ${suffix}`;
+        }
+        const specialFreeText = document.getElementById('batch-free-text-special').value || 'なし';
+
+        // (3) 行動の特徴
+        const behaviorKeywords = Array.from(document.querySelectorAll('#batch-personality input:checked, #batch-interpersonal input:checked, #batch-activities input:checked')).map(i => i.value);
+        const behaviorFreeText = document.getElementById('batch-free-text-behavior').value || 'なし';
+
+        let specialInstruction = "";
+        if(mode === 'separate'){
+            specialInstruction = "「前期は〜。後期は〜。」のように、それぞれの活動を自然な文章で記述してください。";
+        }else{
+            specialInstruction = "「前後期ともに〜として、〜し、〜できた。」のように、通年の活動として記述してください。";
+        }
+
+        return `
+# 命令
+
+あなたは日本の高校教師です。指導要録における生徒の所見を、以下の3項目について作成してください。
+
+---
+
+## (1) 学習における特徴等
+
+### 生徒の情報
+- 選択されたキーワード: ${learningKeywords.join('、') || '特になし'}
+- 特記事項・エピソード: ${learningFreeText}
+
+### 出力ルール
+1. **書き出し:** 必ず半角の「(1)」から書き始めてください。
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項・エピソード」の内容は**最優先**で反映させてください。選択されたキーワードを自然につなげてください。
+4. **文字数:** およそ${charLearning}文字程度にまとめてください。
+
+---
+
+## (2) 特別活動に関する事実及び所見
+
+### 生徒の情報
+${specialInfo}
+- 特記事項: ${specialFreeText}
+
+### 出力ルール
+1. **書き出し:** 必ず半角の「(2)」から書き始めてください。
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項」の内容は**最優先**で反映させてください。${specialInstruction}
+4. **文字数:** およそ${charSpecial}文字程度にまとめてください。
+
+---
+
+## (3) 行動の特徴、特技等
+
+### 生徒の情報
+- 選択されたキーワード: ${behaviorKeywords.join('、') || '特になし'}
+- 特記事項・エピソード: ${behaviorFreeText}
+
+### 出力ルール
+1. **書き出し:** 必ず半角の「(3)」から書き始めてください。
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項・エピソード」の内容は**最優先**で反映させてください。選択されたキーワードを自然につなげてください。
+4. **文字数:** およそ${charBehavior}文字程度にまとめてください。
+
+---
+
+# 共通ルール（厳守）
+- カッコを使う場合は必ず半角の「( )」を使用してください。
+- 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。
+- 3つの項目を順番に出力してください。
+${document.getElementById('spreadsheet-output').checked ? '- Excelにコピーするので、スプレッドシートで出力してください。(1)をA列、(2)をB列、(3)をC列としてください。Excelへ貼り付けた際に1行目が空白にならないよう、見出し用の枠組みを完全に排除し、データのみの1行構成で出力してください。' : ''}
+        `;
+    }
+
+    // 個別タブ用のプロンプト生成
+    function generateSinglePrompt() {
+        let containerId, freeTextId, categoryName, headerPrefix;
+        let infoText = "";
+        const charCount = document.getElementById('char-count').value;
+
+        if (currentTab === 'learning') {
+            containerId = 'tab-learning';
+            freeTextId = 'free-text-learning';
+            categoryName = '「学習における特徴等」';
+            headerPrefix = '(1)';
+            const k = Array.from(document.querySelectorAll('#single-learning-attitude input:checked, #single-learning-results input:checked')).map(i => i.value);
+            infoText = `- 選択されたキーワード: ${k.join('、') || '特になし'}\n- 特記事項・エピソード: ${document.getElementById('free-text-learning').value || 'なし'}`;
+        } else if (currentTab === 'special') {
+            categoryName = '「特別活動に関する事実及び所見」';
+            headerPrefix = '(2)';
+            const mode = document.getElementById('term-select').value;
+            
+            const getWork = (type) => {
+                const selectVal = document.getElementById('work-' + type).value;
+                if (selectVal === 'CUSTOM') return document.getElementById('custom-' + type).value;
+                return selectVal;
+            };
+
+            if (mode === 'separate') {
+                const ce = document.getElementById('committee-early').value;
+                const we = getWork('early');
+                const cl = document.getElementById('committee-late').value;
+                const wl = getWork('late');
+                infoText = `- 活動パターン: 前期・後期で別の係\n- 前期: ${ce}として「${we}」\n- 後期: ${cl}として「${wl}」\n- 特記事項: ${document.getElementById('free-text-special').value}`;
+            } else {
+                const cb = document.getElementById('committee-both').value;
+                const wb = getWork('both');
+                const suffix = document.getElementById('work-suffix').value;
+                infoText = `- 活動パターン: 前後期で同じ係\n- 委員会・係: ${cb}\n- 仕事内容: 「${wb}」\n- 取り組みの姿勢: ${suffix}\n- 特記事項: ${document.getElementById('free-text-special').value}`;
+            }
+
+        } else {
+            containerId = 'tab-behavior';
+            freeTextId = 'free-text-behavior';
+            categoryName = '「行動の特徴、特技等」';
+            headerPrefix = '(3)';
+            const k = Array.from(document.querySelectorAll('#single-personality input:checked, #single-interpersonal input:checked, #single-activities input:checked')).map(i => i.value);
+            infoText = `- 選択されたキーワード: ${k.join('、') || '特になし'}\n- 特記事項・エピソード: ${document.getElementById('free-text-behavior').value || 'なし'}`;
+        }
+
+        let specialInstruction = "";
+        if(currentTab === 'special'){
+             const mode = document.getElementById('term-select').value;
+             if(mode === 'separate'){
+                specialInstruction = "「前期は〜。後期は〜。」のように、それぞれの活動を自然な文章で記述してください。";
+             }else{
+                specialInstruction = "「前後期ともに〜として、〜し、〜できた。」のように、通年の活動として記述してください。";
+             }
+        } else {
+            specialInstruction = "選択されたキーワードを自然につなげてください。";
+        }
+
+        return `
+# 命令
+
+あなたは日本の高校教師です。指導要録における生徒の${categoryName}の欄に記入する文章を作成してください。
+
+# 生徒の情報
+${infoText}
+
+# 出力ルール（厳守）
+1. **書き出し:** 必ず半角の「${headerPrefix}」から書き始めてください。（例: ${headerPrefix}進路実現に向け...）
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** - 肯定的かつ教育的な視点で、格調高い表現を使用してください。
+   - 「特記事項・エピソード」の内容は**最優先**で反映させてください。
+   - ${specialInstruction}
+4. **文字数:** およそ${charCount}文字程度にまとめてください。
+5. **その他:** - カッコを使う場合は必ず半角の「( )」を使用してください。
+   - 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。
+        `;
+    }
+
+    function generatePromptText() {
+        if (currentTab === 'batch') {
+            return generateBatchPrompt();
+        } else {
+            return generateSinglePrompt();
+        }
+    }
+
+    function copyPrompt() {
+        const prompt = generatePromptText();
+        const copyBtn = document.querySelector('.btn-copy');
+        const originalText = copyBtn.innerText;
+        
+        navigator.clipboard.writeText(prompt).then(() => {
+            copyBtn.innerText = '✅ コピーしました！';
+            copyBtn.style.backgroundColor = '#27ae60';
+            setTimeout(() => {
+                copyBtn.innerText = originalText;
+            }, 1000);
+        }).catch(err => {
+            console.error('コピーに失敗しました', err);
+            alert('コピーに失敗しました。手動でコピーしてください。');
+        });
+    }
+
+    // 全キーワードカテゴリを初期化
+    function initAllKeywords() {
+        const categories = ['learning-attitude', 'learning-results', 'personality', 'interpersonal', 'activities'];
+        categories.forEach(cat => renderKeywords(cat));
+    }
+
+    // 入力内容をリセット
+    function resetAllInputs() {
+        if (!confirm('すべての入力内容をリセットしますか？')) {
+            return;
+        }
+        
+        // すべてのチェックボックスをオフにする
+        document.querySelectorAll('.checkbox-group input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+        });
+        
+        // すべてのテキストエリアをクリア
+        document.querySelectorAll('textarea').forEach(ta => {
+            ta.value = '';
+        });
+        
+        // すべてのカスタム入力フィールドをクリア
+        document.querySelectorAll('.custom-input').forEach(ci => {
+            ci.value = '';
+            ci.classList.remove('active');
+        });
+        
+        // セレクトボックスを初期値に戻す
+        const selects = ['batch-term-select', 'term-select', 'batch-committee-early', 'batch-committee-late', 'batch-committee-both', 
+                         'committee-early', 'committee-late', 'committee-both', 'batch-work-suffix', 'work-suffix'];
+        selects.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.selectedIndex = 0;
+        });
+        
+        // 仕事内容のセレクトボックスを更新
+        ['early', 'late', 'both'].forEach(type => {
+            if (document.getElementById('batch-committee-' + type)) {
+                updateBatchWorkContent(type);
+            }
+            if (document.getElementById('committee-' + type)) {
+                updateWorkContent(type);
+            }
+        });
+        
+        // フォーム表示を更新
+        updateBatchSpecialForm();
+        updateSpecialForm();
+        
+        // 文字数設定を初期値に戻す
+        document.getElementById('batch-char-learning').value = 40;
+        document.getElementById('batch-char-special').value = 60;
+        document.getElementById('batch-char-behavior').value = 60;
+        document.getElementById('char-count').value = 40;
+    }
+
+    // 初期化
+    window.onload = function(){
+        initAllKeywords();
+        initCommitteeSelects();
+        initBatchCommitteeSelects();
+        // 初期状態（一括入力タブ）では個別の文字数コントロールを非表示
+        document.getElementById('single-char-controls').style.display = 'none';
+    };
+</script>
+
+</body>
+</html>
