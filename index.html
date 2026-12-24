@@ -1,559 +1,385 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>指導要録・所見作成アシスタント『要録くん』</title>
-    <style>
-        body { font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; background-color: #f4f7f6; color: #333; line-height: 1.6; margin: 0; padding: 20px; }
-        .container { max-width: 950px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        h1 { text-align: center; color: #2c3e50; margin-bottom: 10px; font-size: 24px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-        .subtitle { text-align: center; font-size: 14px; color: #777; margin-bottom: 20px; }
-        h2 { font-size: 18px; color: #34495e; border-left: 5px solid #3498db; padding-left: 10px; margin-top: 25px; background: #f0f8ff; padding: 8px 10px; }
-        
-        .section-title { font-weight: bold; margin-top: 15px; margin-bottom: 8px; display: block; color: #555; border-bottom: 1px dotted #ccc; padding-bottom: 3px; font-size: 15px; }
-        .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        .checkbox-group label { background: #f9f9f9; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; transition: 0.2s; user-select: none; border: 1px solid #e0e0e0; position: relative; }
-        .checkbox-group input { display: none; }
-        .checkbox-group input:checked + span { font-weight: bold; }
-        .checkbox-group label:has(input:checked) { background: #3498db; color: white; border-color: #2980b9; box-shadow: 0 2px 4px rgba(52, 152, 219, 0.3); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>指導要録・所見作成アシスタント『要録くん』</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317352f'/%3E%3Cpath d='M8 10h16M8 16h16M8 22h9' stroke='%23f5cf4b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+    --board: #17352f;
+    --board-raised: #214840;
+    --board-line: #3b6158;
+    --chalk: #f3f6ef;
+    --chalk-dim: #a9c2b8;
+    --yellow: #f5cf4b;
+    --yellow-press: #e6bd2f;
+    --desk: #e9eeeb;
+    --paper: #ffffff;
+    --paper-dim: #f5f8f6;
+    --ink: #15211d;
+    --ink-soft: #4d5e57;
+    --line: #cfd9d4;
+    --line-strong: #9fb0a8;
+    --warn: #a63a16;
+    --warn-bg: #fdf0ea;
+    --radius: 8px;
+    --font: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 15px/1.65 var(--font); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p, fieldset { margin: 0; padding: 0; border: 0; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid #2f7fd1; outline-offset: 2px; }
+.rail :focus-visible { outline-color: var(--yellow); }
 
-        /* カスタムキーワード用スタイル */
-        .checkbox-group label.custom-keyword { background: #e8f5e9; border-color: #a5d6a7; }
-        .checkbox-group label.custom-keyword:has(input:checked) { background: #43a047; border-color: #2e7d32; }
-        .checkbox-group label.custom-keyword .delete-btn { 
-            display: inline-block; 
-            margin-left: 5px; 
-            color: #c62828; 
-            font-weight: bold; 
-            cursor: pointer;
-            padding: 0 3px;
-            border-radius: 50%;
-            font-size: 12px;
-        }
-        .checkbox-group label.custom-keyword .delete-btn:hover { background: rgba(198, 40, 40, 0.2); }
-        .checkbox-group label.custom-keyword:has(input:checked) .delete-btn { color: #ffcdd2; }
+/* ---- 全体の3列 ---- */
+.app { display: grid; grid-template-columns: 244px minmax(0, 1fr) 384px; min-height: 100vh; }
+.app[data-view="results"] { grid-template-columns: 244px minmax(0, 1fr); }
+.app[data-view="results"] .panel, .app[data-view="results"] .form,
+.app[data-view="input"] .results { display: none; }
 
-        /* キーワード追加エリア */
-        .add-keyword-area { margin-bottom: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-        .add-keyword-area input[type="text"] { padding: 6px 10px; border: 1px solid #a5d6a7; border-radius: 4px; font-size: 13px; width: 200px; background: #f1f8e9; }
-        .add-keyword-area button { padding: 6px 12px; background: #66bb6a; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
-        .add-keyword-area button:hover { background: #43a047; }
+/* ---- 左: 黒板の出席番号 ---- */
+.rail { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--board); color: var(--chalk); padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+.brand { font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: .04em; }
+.brand small { display: block; margin-top: 5px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--chalk-dim); }
+.views { display: grid; gap: 2px; margin: 0 -8px; }
+.views button { text-align: left; padding: 8px; border: 0; border-radius: 6px; background: none; color: var(--chalk-dim); }
+.views button:hover { color: var(--chalk); background: var(--board-raised); }
+.views button[aria-current="page"] { background: var(--board-raised); color: var(--chalk); font-weight: 700; }
+.roster { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.seat { height: 34px; padding: 0; border: 1px solid var(--board-line); border-radius: 5px; background: none; color: var(--chalk-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+.seat:hover { border-color: var(--chalk); color: var(--chalk); }
+.seat[data-status="partial"] { color: var(--chalk); border-color: var(--chalk-dim); background: linear-gradient(to top, #4d7a6e 45%, transparent 45%); }
+.seat[data-status="done"] { background: var(--chalk); border-color: var(--chalk); color: var(--board); font-weight: 700; }
+.seat[aria-current="true"] { box-shadow: 0 0 0 2px var(--board), 0 0 0 4px var(--yellow); color: var(--yellow); font-weight: 700; }
+.seat[aria-current="true"][data-status="done"] { color: var(--board); }
+.tally { font-size: 13px; color: var(--chalk-dim); }
+.tally b { color: var(--chalk); font-size: 18px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 12px; margin-top: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--chalk-dim); }
+.legend .partial { background: linear-gradient(to top, #4d7a6e 45%, transparent 45%); }
+.legend .done { background: var(--chalk); }
+.rail-foot { margin-top: auto; }
+.rail-foot button { padding: 6px 0; border: 0; background: none; color: var(--chalk-dim); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.rail-foot button:hover { color: var(--chalk); }
 
-        textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; box-sizing: border-box; resize: vertical; margin-bottom: 10px; background-color: #fffcf5; }
-        
-        /* コントロールエリア */
-        .controls { display: flex; gap: 10px; margin-top: 20px; align-items: center; background: #f0f0f0; padding: 15px; border-radius: 5px; justify-content: center; }
-        input[type="number"] { padding: 8px; border-radius: 4px; border: 1px solid #ccc; width: 80px; font-size: 16px; text-align: center; }
-        
-        /* 一括入力用の文字数設定 */
-        .controls-batch { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; align-items: center; background: #e8f4f8; padding: 15px; border-radius: 5px; justify-content: center; border: 1px solid #b8d4e3; }
-        .char-count-item { display: flex; align-items: center; gap: 5px; }
-        .char-count-item label { font-weight: bold; font-size: 13px; white-space: nowrap; }
-        
-        .btn-area { margin-top: 30px; text-align: center; padding-top: 20px; border-top: 1px solid #eee; }
-        .copy-reset-wrapper { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 10px; }
-        .buttons-column { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-        .spreadsheet-option { display: flex; flex-direction: column; align-items: flex-start; }
-        .spreadsheet-option label { display: inline-flex; align-items: center; cursor: pointer; font-size: 14px; }
-        .spreadsheet-option input[type="checkbox"] { margin-right: 6px; width: 16px; height: 16px; cursor: pointer; }
-        .spreadsheet-option .hint { font-size: 11px; color: #777; }
-        .btn { padding: 12px 25px; border: none; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; margin: 5px; transition: 0.3s; color: white; }
-        
-        .btn-copy { background-color: #27ae60; box-shadow: 0 4px 0 #219150; width: 300px; }
-        .btn-copy:active { box-shadow: 0 2px 0 #219150; transform: translateY(2px); }
-        .btn-copy:hover { background-color: #2ecc71; }
-        
-        .btn-reset { background-color: #e74c3c; box-shadow: 0 4px 0 #c0392b; width: 300px; }
-        .btn-reset:active { box-shadow: 0 2px 0 #c0392b; transform: translateY(2px); }
-        .btn-reset:hover { background-color: #ec7063; }
-        
-        .btn-chatgpt { background-color: #74aa9c; }
-        .btn-chatgpt:hover { background-color: #5e8e82; }
-        
-        .btn-gemini { background-color: #4285f4; }
-        .btn-gemini:hover { background-color: #3367d6; }
+/* ---- 中央: 入力 ---- */
+.main { min-width: 0; padding: 0 28px 48px; }
+.form, .results { max-width: 940px; margin: 0 auto; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin: 0 -28px; padding: 12px 28px; background: var(--desk); border-bottom: 1px solid var(--line); }
+.who { display: flex; align-items: center; gap: 6px; }
+.who h1 { min-width: 76px; text-align: center; font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.step { width: 36px; height: 36px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); display: grid; place-items: center; }
+.step:hover:not(:disabled) { border-color: var(--board); }
+.step:disabled { opacity: .35; cursor: default; }
+.step svg { width: 16px; height: 16px; }
+.jump { display: flex; gap: 4px; }
+.jump a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; color: var(--ink-soft); text-decoration: none; font-size: 14px; white-space: nowrap; }
+.jump a:hover { background: var(--paper); color: var(--ink); }
+.jump a::after { content: ""; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--line-strong); }
+.jump a[data-done="true"]::after { background: var(--board); border-color: var(--board); }
+.plain { border: 0; background: none; padding: 6px 4px; color: var(--ink-soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.plain:hover { color: var(--ink); }
+.plain:disabled { opacity: .45; cursor: default; }
+.bar .plain { margin-left: auto; }
 
-        .note { font-size: 12px; color: #777; margin-top: 10px; }
-        
-        /* タブ切り替え */
-        .tab-wrap { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 1px solid #ccc; flex-wrap: wrap;}
-        .tab-btn { padding: 10px 20px; cursor: pointer; background: #eee; border-radius: 5px 5px 0 0; border: 1px solid #ccc; border-bottom: none; color: #777; flex-grow: 1; text-align: center; max-width: 300px;}
-        .tab-btn.active { background: #fff; font-weight: bold; border-bottom: 1px solid #fff; margin-bottom: -1px; color: #333; border-top: 3px solid #3498db; }
-        .tab-btn.batch-tab { background: #fff3e0; border-color: #ffcc80; }
-        .tab-btn.batch-tab.active { background: #fff; border-top: 3px solid #ff9800; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.3s; }
-        
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.sheet { margin-top: 20px; padding: 22px 26px 26px; background: var(--paper); border-radius: var(--radius); }
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; }
+.sheet-head h2 { font-size: 20px; line-height: 1.4; }
+.target { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+input[type="number"] { width: 66px; height: 34px; padding: 0 4px 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); font-variant-numeric: tabular-nums; }
 
-        .guidance-box { background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 10px; border-radius: 4px; font-size: 13px; margin-bottom: 15px; }
-        .guidance-box.batch { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
-        .guidance-box.custom-hint { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; font-size: 12px; margin-top: -5px; }
+.cat { margin-top: 20px; }
+.cat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.cat h3, .field-label { font-size: 15px; font-weight: 700; }
+.finder { display: flex; gap: 6px; }
+.finder input { width: 190px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-dim); font-size: 14px; }
+.finder input::placeholder, textarea::placeholder, .text::placeholder { color: #64756e; opacity: 1; }
+.finder button { height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--board); color: var(--chalk); font-size: 14px; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { position: relative; display: inline-flex; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: 14px; line-height: 1.4; transition: background-color .12s, border-color .12s; }
+.chip:hover { border-color: var(--board); }
+.chip label { padding: 6px 11px; cursor: pointer; user-select: none; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip:has(input:checked) { background: var(--board); border-color: var(--board); color: var(--chalk); }
+.chip:has(input:focus-visible) { outline: 3px solid #2f7fd1; outline-offset: 2px; }
+.chip.mine { border-style: dashed; border-color: var(--line-strong); }
+.chip.mine label { padding-right: 4px; }
+.chip button { border: 0; background: none; padding: 0 9px 0 5px; opacity: .65; }
+.chip button:hover { opacity: 1; }
+.none { font-size: 14px; color: var(--ink-soft); }
 
-        /* 追加スタイル: 特別活動フォーム用 */
-        .control-group { margin-bottom: 15px; padding: 15px; background: #f9f9f9; border-radius: 5px; border: 1px solid #eee; }
-        .control-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
-        select, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 14px; margin-bottom: 5px; }
-        .custom-input { display: none; margin-top: 5px; border-color: #3498db; background-color: #f0f8ff; }
-        .custom-input.active { display: block; }
+.free { margin-top: 24px; }
+.free .hint { color: var(--ink-soft); font-weight: 400; font-size: 14px; margin-left: 8px; }
+textarea, .text, select { width: 100%; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); }
+textarea { display: block; margin-top: 8px; min-height: 84px; padding: 10px 12px; resize: vertical; line-height: 1.7; }
+.text { height: 40px; padding: 0 12px; }
+select { height: 40px; padding: 0 34px 0 12px; appearance: none; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2315211d' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center / 12px; }
 
-        /* 一括入力タブ用のセクション区切り */
-        .batch-section { border: 2px solid #e0e0e0; border-radius: 8px; padding: 15px; margin-bottom: 20px; background: #fafafa; }
-        .batch-section h2 { margin-top: 0; }
-        
-    </style>
+.switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px; background: var(--desk); }
+.switch label { position: relative; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch span { display: block; padding: 6px 14px; border-radius: 6px; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.switch input:checked + span { background: var(--paper); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(21, 33, 29, .18); }
+.switch input:focus-visible + span { outline: 3px solid #2f7fd1; }
+
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 24px 28px; margin-top: 18px; }
+.term > .field-label { display: block; margin-bottom: 6px; }
+.term .text { margin-top: 8px; }
+.works { margin-top: 10px; display: grid; }
+.works label { position: relative; display: grid; grid-template-columns: 18px 1fr; gap: 9px; padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1.55; }
+.works label:hover { background: var(--paper-dim); }
+.works label:has(input:checked) { background: #e3eee9; }
+.works input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--board); }
+.works-title { margin: 18px 0 0; }
+.next { display: flex; justify-content: flex-end; margin-top: 20px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 18px; border: 1px solid var(--board); border-radius: var(--radius); background: var(--paper); color: var(--board); font-weight: 700; text-decoration: none; }
+.btn:hover:not(:disabled) { background: #e3eee9; }
+.btn.go { min-height: 52px; width: 100%; background: var(--yellow); border-color: var(--yellow); color: var(--ink); font-size: 16px; }
+.btn.go:hover:not(:disabled) { background: var(--yellow-press); border-color: var(--yellow-press); }
+.btn:disabled { background: var(--desk); border-color: var(--desk); color: #5d6d66; cursor: default; }
+.btn.danger { border-color: var(--warn); color: var(--warn); }
+.btn.danger:hover { background: var(--warn-bg); }
+
+/* ---- 右: プロンプト ---- */
+.panel { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 18px 20px; background: var(--paper); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.panel h2 { font-size: 18px; line-height: 1.4; }
+.panel .switch { display: flex; }
+.panel .switch label { flex: 1; text-align: center; }
+.opts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.opts legend { float: left; width: 100%; padding: 0; color: var(--ink-soft); }
+.tick { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--board); }
+.groups { display: grid; gap: 4px; max-height: 190px; overflow-y: auto; flex: none; }
+.groups label { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; cursor: pointer; }
+.groups label:has(input:checked) { border-color: var(--board); background: #e3eee9; }
+.groups input { accent-color: var(--board); margin: 0; }
+.groups em { margin-left: auto; font-style: normal; color: var(--ink-soft); }
+.preview { flex: 1 1 140px; min-height: 140px; margin: 0; padding: 12px 14px; overflow-y: auto; background: var(--paper-dim); border: 1px solid var(--line); border-radius: 6px; font: 13px/1.75 var(--font); color: var(--ink-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.warn { padding: 9px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 14px; line-height: 1.6; }
+.ais { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ais .btn { min-height: 38px; padding: 4px; font-size: 14px; }
+.after { font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+
+/* ---- 文章の確認 ---- */
+.results { max-width: 1240px; padding-top: 26px; }
+.results h1 { font-size: 26px; line-height: 1.35; }
+.lead { margin-top: 6px; color: var(--ink-soft); max-width: 62ch; }
+.paste textarea { min-height: 130px; }
+.paste-foot { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-top: 12px; }
+.paste-foot .plain-label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-soft); }
+.paste-foot select { width: 88px; height: 36px; }
+.note { margin-top: 12px; font-size: 14px; }
+.tools { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.tools h2 { font-size: 20px; margin-right: auto; }
+.rows { margin-top: 14px; }
+.row { display: grid; grid-template-columns: 52px repeat(var(--cols, 3), minmax(0, 1fr)); gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.row .no { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; padding-top: 8px; }
+.cell textarea { margin: 0; min-height: 96px; font-size: 14px; field-sizing: content; }
+.cell-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cell-foot .off { color: var(--warn); font-weight: 700; }
+.cell-foot .plain { padding: 2px 0; font-size: 13px; }
+.empty { padding: 26px 0 8px; color: var(--ink-soft); }
+
+/* ---- 設定と通知 ---- */
+dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 26px; border: 0; border-radius: 12px; color: var(--ink); overflow-y: auto; }
+dialog::backdrop { background: rgba(16, 30, 26, .55); }
+dialog h2 { font-size: 20px; }
+.set { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.set p { margin-top: 4px; font-size: 14px; color: var(--ink-soft); }
+.set h3 { font-size: 15px; }
+.set .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 14px; box-shadow: 0 6px 24px rgba(16, 30, 26, .3); }
+.toast button { border: 0; background: none; padding: 0; color: var(--yellow); font-weight: 700; white-space: nowrap; }
+
+/* ---- 狭い画面 ---- */
+@media (max-width: 1200px) {
+    .app { grid-template-columns: 216px minmax(0, 1fr); }
+    .app[data-view="results"] { grid-template-columns: 216px minmax(0, 1fr); }
+    .rail { grid-row: 1 / span 2; padding-inline: 14px; }
+    .panel { grid-column: 2; position: static; height: auto; margin: 0 28px 48px; border: 0; border-radius: var(--radius); }
+    .main { padding-bottom: 20px; }
+    .preview { flex: none; max-height: 300px; }
+}
+@media (max-width: 760px) {
+    html { scroll-padding-top: 112px; }
+    .app, .app[data-view="results"] { grid-template-columns: minmax(0, 1fr); }
+    .rail { position: static; height: auto; grid-row: auto; gap: 12px; padding: 16px; }
+    .views { grid-template-columns: 1fr 1fr; margin: 0; }
+    .views button { text-align: center; padding: 10px 4px; }
+    .roster { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42px; overflow-x: auto; margin: 0 -16px; padding: 5px 16px; }
+    .seat { height: 40px; }
+    .main { padding: 0 16px 20px; }
+    .bar { margin: 0 -16px; padding: 8px 16px; gap: 4px 12px; }
+    .jump { order: 3; width: 100%; justify-content: space-between; }
+    .jump a { padding-inline: 4px; }
+    .sheet { padding: 18px 16px 20px; }
+    .panel { grid-column: 1; margin: 0 16px 32px; padding: 18px 16px; }
+    .finder { width: 100%; }
+    .finder input { flex: 1; width: auto; min-width: 0; }
+    .chip label { padding-block: 8px; }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
 </head>
 <body>
+<div class="app" id="app" data-view="input">
 
-<div class="container">
-    <h1>指導要録・所見作成アシスタント『要録くん』</h1>
-    
-    <div class="tab-wrap">
-        <div class="tab-btn batch-tab active" onclick="switchTab('batch')">一括入力</div>
-        <div class="tab-btn" onclick="switchTab('learning')">(1) 学習における特徴</div>
-        <div class="tab-btn" onclick="switchTab('special')">(2) 特別活動の記録</div>
-        <div class="tab-btn" onclick="switchTab('behavior')">(3) 行動の特徴・特技</div>
-    </div>
-
-    <!-- 一括入力タブ -->
-    <div id="tab-batch" class="tab-content active">
-        <div class="guidance-box batch">
-            💡 このタブでは、(1)学習における特徴、(2)特別活動の記録、(3)行動の特徴・特技の3項目をまとめて入力し、一度にプロンプトを生成できます。
+    <aside class="rail" aria-label="生徒の選択">
+        <div class="brand">要録くん<small>指導要録の所見づくり</small></div>
+        <nav class="views" aria-label="画面の切り替え">
+            <button type="button" data-view="input">材料を入力する</button>
+            <button type="button" data-view="results">できた文章を確認する</button>
+        </nav>
+        <div class="roster" id="roster" role="group" aria-label="出席番号"></div>
+        <div class="tally">
+            <div id="tally"></div>
+            <div class="legend"><span><i></i>未入力</span><span><i class="partial"></i>途中</span><span><i class="done"></i>完了</span></div>
         </div>
-        <div class="guidance-box custom-hint">
-            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
-        </div>
+        <div class="rail-foot"><button type="button" id="open-settings">人数・バックアップの設定</button></div>
+    </aside>
 
-        <!-- (1) 学習における特徴 -->
-        <div class="batch-section">
-            <h2>(1) 学習における特徴等</h2>
-
-            <span class="section-title">学習姿勢・意欲</span>
-            <div class="checkbox-group" id="batch-learning-attitude"></div>
-            <div class="add-keyword-area">
-                <input type="text" id="batch-add-learning-attitude" placeholder="キーワードを入力">
-                <button onclick="addCustomKeyword('learning-attitude', 'batch-add-learning-attitude')">＋ 追加</button>
-            </div>
-
-            <span class="section-title">成果・能力</span>
-            <div class="checkbox-group" id="batch-learning-results"></div>
-            <div class="add-keyword-area">
-                <input type="text" id="batch-add-learning-results" placeholder="キーワードを入力">
-                <button onclick="addCustomKeyword('learning-results', 'batch-add-learning-results')">＋ 追加</button>
-            </div>
-
-            <span class="section-title" style="color:#d35400;">★特記事項（優先して記述されます）</span>
-            <textarea id="batch-free-text-learning" placeholder="例：特に英語の長文読解に力を入れた。数学の難問にも粘り強く取り組んだ。5教科を中心に学習した。"></textarea>
-        </div>
-
-        <!-- (2) 特別活動の記録 -->
-        <div class="batch-section">
-            <h2>(2) 特別活動に関する事実及び所見</h2>
-            
-            <div class="control-group">
-                <label>活動パターン選択</label>
-                <select id="batch-term-select" onchange="updateBatchSpecialForm()">
-                    <option value="separate">前期と後期で別々の係</option>
-                    <option value="both">前後期ともに同じ係</option>
-                </select>
-            </div>
-
-            <div id="batch-separate-fields">
-                <div class="control-group">
-                    <label>【前期】委員会・係</label>
-                    <select id="batch-committee-early" onchange="updateBatchWorkContent('early')"></select>
-                    <label style="margin-top:10px;">前期の主な仕事内容</label>
-                    <select id="batch-work-early" onchange="checkBatchCustomInput('early')"></select>
-                    <input type="text" id="batch-custom-early" class="custom-input" placeholder="前期の仕事内容を自由に入力してください">
+    <main class="main">
+        <div class="form" id="form">
+            <div class="bar">
+                <div class="who">
+                    <button type="button" class="step" id="prev" aria-label="前の生徒"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+                    <h1 id="who"></h1>
+                    <button type="button" class="step" id="next" aria-label="次の生徒"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
                 </div>
-                <div class="control-group">
-                    <label>【後期】委員会・係</label>
-                    <select id="batch-committee-late" onchange="updateBatchWorkContent('late')"></select>
-                    <label style="margin-top:10px;">後期の主な仕事内容</label>
-                    <select id="batch-work-late" onchange="checkBatchCustomInput('late')"></select>
-                    <input type="text" id="batch-custom-late" class="custom-input" placeholder="後期の仕事内容を自由に入力してください">
+                <nav class="jump" aria-label="項目へ移動" id="jump"></nav>
+                <button type="button" class="plain" id="clear-student">この生徒の入力を消す</button>
+            </div>
+            <div id="sheets"></div>
+            <div class="next"><button type="button" class="btn" id="next-bottom"></button></div>
+        </div>
+
+        <div class="results" id="results">
+            <h1>できた文章を確認する</h1>
+            <p class="lead">AIの回答をまるごと貼り付けると、生徒と項目ごとに分けて文字数を数えます。直した文章は、そのままExcelや校務システムへ貼り付けられます。</p>
+            <section class="sheet paste">
+                <label class="field-label" for="paste">AIの回答</label>
+                <textarea id="paste" placeholder="ここに貼り付けてください"></textarea>
+                <div class="paste-foot">
+                    <button type="button" class="btn" id="read-paste">読み込む</button>
+                    <label class="plain-label">番号のない回答は <select id="paste-to"></select> の文章として読み込む</label>
                 </div>
-            </div>
-
-            <div id="batch-both-fields" style="display:none;">
-                <div class="control-group">
-                    <label>【前後期】委員会・係</label>
-                    <select id="batch-committee-both" onchange="updateBatchWorkContent('both')"></select>
-                    <label style="margin-top:10px;">主な仕事内容</label>
-                    <select id="batch-work-both" onchange="checkBatchCustomInput('both')"></select>
-                    <input type="text" id="batch-custom-both" class="custom-input" placeholder="仕事内容を自由に入力してください">
-                    
-                    <label style="margin-top:10px;">取り組みの姿勢（文末調整）</label>
-                    <select id="batch-work-suffix">
-                        <option value="意欲的に仕事に取り組むことができた。">意欲的に仕事に取り組むことができた。</option>
-                        <option value="熱心に仕事に取り組むことができた。">熱心に仕事に取り組むことができた。</option>
-                        <option value="最後まで責任を持って取り組むことができた。">最後まで責任を持って取り組むことができた。</option>
-                        <option value="周囲と協力して円滑に進めることができた。">周囲と協力して円滑に進めることができた。</option>
-                    </select>
+                <p class="note" id="paste-note" role="status"></p>
+            </section>
+            <section class="sheet">
+                <div class="tools">
+                    <h2>生徒ごとの文章</h2>
+                    <label class="tick"><input type="checkbox" id="with-no">番号の列も付ける</label>
+                    <button type="button" class="btn" id="copy-excel">Excel用にコピー</button>
                 </div>
-            </div>
-
-            <span class="section-title" style="color:#d35400;">★追加の自由記述（特記事項など）</span>
-            <textarea id="batch-free-text-special" placeholder="上記で選択した内容に加え、特筆すべきエピソードがあれば入力してください。"></textarea>
+                <div class="rows" id="rows"></div>
+            </section>
         </div>
+    </main>
 
-        <!-- (3) 行動の特徴・特技 -->
-        <div class="batch-section">
-            <h2>(3) 行動の特徴、特技等</h2>
-            
-            <span class="section-title">性格・人柄</span>
-            <div class="checkbox-group" id="batch-personality"></div>
-            <div class="add-keyword-area">
-                <input type="text" id="batch-add-personality" placeholder="キーワードを入力">
-                <button onclick="addCustomKeyword('personality', 'batch-add-personality')">＋ 追加</button>
-            </div>
-
-            <span class="section-title">対人関係・集団生活</span>
-            <div class="checkbox-group" id="batch-interpersonal"></div>
-            <div class="add-keyword-area">
-                <input type="text" id="batch-add-interpersonal" placeholder="キーワードを入力">
-                <button onclick="addCustomKeyword('interpersonal', 'batch-add-interpersonal')">＋ 追加</button>
-            </div>
-
-            <span class="section-title">活動・特技</span>
-            <div class="checkbox-group" id="batch-activities"></div>
-            <div class="add-keyword-area">
-                <input type="text" id="batch-add-activities" placeholder="キーワードを入力">
-                <button onclick="addCustomKeyword('activities', 'batch-add-activities')">＋ 追加</button>
-            </div>
-
-            <span class="section-title" style="color:#d35400;">★特記事項・エピソード（優先して記述されます）</span>
-            <textarea id="batch-free-text-behavior" placeholder="例：文化祭でクラスの中心となって活躍した。〇〇部で県大会に出場した。困っている友人を助ける姿が見られた。"></textarea>
+    <aside class="panel" id="panel" aria-label="プロンプト">
+        <h2>AIに渡すプロンプト</h2>
+        <div class="switch" role="radiogroup" aria-label="対象の生徒">
+            <label><input type="radio" name="scope" value="one"><span id="scope-one">この生徒だけ</span></label>
+            <label><input type="radio" name="scope" value="many"><span>まとめて</span></label>
         </div>
-
-        <div class="controls-batch">
-            <span style="font-weight:bold; margin-right: 10px;">文字数目安:</span>
-            <div class="char-count-item">
-                <label>(1)学習:</label>
-                <input type="number" id="batch-char-learning" value="40" min="10" step="10">
-                <span>字</span>
-            </div>
-            <div class="char-count-item">
-                <label>(2)特別活動:</label>
-                <input type="number" id="batch-char-special" value="60" min="10" step="10">
-                <span>字</span>
-            </div>
-            <div class="char-count-item">
-                <label>(3)行動:</label>
-                <input type="number" id="batch-char-behavior" value="60" min="10" step="10">
-                <span>字</span>
-            </div>
+        <fieldset class="opts" id="sec-opts"><legend>作る項目</legend></fieldset>
+        <label class="tick" id="table-opt"><input type="checkbox" id="as-table">Excelに貼れる表で出力する</label>
+        <div class="groups" id="groups" role="radiogroup" aria-label="まとめて作る範囲"></div>
+        <pre class="preview" id="preview" tabindex="0" aria-label="プロンプトの内容"></pre>
+        <p class="warn" id="warn"></p>
+        <button type="button" class="btn go" id="copy"></button>
+        <div class="ais">
+            <a class="btn" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini</a>
+            <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
+            <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a>
         </div>
-    </div>
-
-    <!-- (1) 学習における特徴タブ -->
-    <div id="tab-learning" class="tab-content">
-        <h2>(1) 学習における特徴等</h2>
-        <div class="guidance-box">
-            💡 ポイント: 進路実現、苦手科目の克服、授業態度などを中心に記述します。
-        </div>
-        <div class="guidance-box custom-hint">
-            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
-        </div>
-
-        <span class="section-title">学習姿勢・意欲</span>
-        <div class="checkbox-group" id="single-learning-attitude"></div>
-        <div class="add-keyword-area">
-            <input type="text" id="single-add-learning-attitude" placeholder="キーワードを入力">
-            <button onclick="addCustomKeyword('learning-attitude', 'single-add-learning-attitude')">＋ 追加</button>
-        </div>
-
-        <span class="section-title">成果・能力</span>
-        <div class="checkbox-group" id="single-learning-results"></div>
-        <div class="add-keyword-area">
-            <input type="text" id="single-add-learning-results" placeholder="キーワードを入力">
-            <button onclick="addCustomKeyword('learning-results', 'single-add-learning-results')">＋ 追加</button>
-        </div>
-
-        <span class="section-title" style="color:#d35400;">★特記事項（優先して記述されます）</span>
-        <textarea id="free-text-learning" placeholder="例：特に英語の長文読解に力を入れた。数学の難問にも粘り強く取り組んだ。5教科を中心に学習した。"></textarea>
-    </div>
-
-    <!-- (2) 特別活動の記録タブ -->
-    <div id="tab-special" class="tab-content">
-        <h2>(2) 特別活動に関する事実及び所見</h2>
-        
-        <div class="control-group">
-            <label>活動パターン選択</label>
-            <select id="term-select" onchange="updateSpecialForm()">
-                <option value="separate">前期と後期で別々の係</option>
-                <option value="both">前後期ともに同じ係</option>
-            </select>
-        </div>
-
-        <div id="separate-fields">
-            <div class="control-group">
-                <label>【前期】委員会・係</label>
-                <select id="committee-early" onchange="updateWorkContent('early')"></select>
-                <label style="margin-top:10px;">前期の主な仕事内容</label>
-                <select id="work-early" onchange="checkCustomInput('early')"></select>
-                <input type="text" id="custom-early" class="custom-input" placeholder="前期の仕事内容を自由に入力してください">
-            </div>
-            <div class="control-group">
-                <label>【後期】委員会・係</label>
-                <select id="committee-late" onchange="updateWorkContent('late')"></select>
-                <label style="margin-top:10px;">後期の主な仕事内容</label>
-                <select id="work-late" onchange="checkCustomInput('late')"></select>
-                <input type="text" id="custom-late" class="custom-input" placeholder="後期の仕事内容を自由に入力してください">
-            </div>
-        </div>
-
-        <div id="both-fields" style="display:none;">
-            <div class="control-group">
-                <label>【前後期】委員会・係</label>
-                <select id="committee-both" onchange="updateWorkContent('both')"></select>
-                <label style="margin-top:10px;">主な仕事内容</label>
-                <select id="work-both" onchange="checkCustomInput('both')"></select>
-                <input type="text" id="custom-both" class="custom-input" placeholder="仕事内容を自由に入力してください">
-                
-                <label style="margin-top:10px;">取り組みの姿勢（文末調整）</label>
-                <select id="work-suffix">
-                    <option value="意欲的に仕事に取り組むことができた。">意欲的に仕事に取り組むことができた。</option>
-                    <option value="熱心に仕事に取り組むことができた。">熱心に仕事に取り組むことができた。</option>
-                    <option value="最後まで責任を持って取り組むことができた。">最後まで責任を持って取り組むことができた。</option>
-                    <option value="周囲と協力して円滑に進めることができた。">周囲と協力して円滑に進めることができた。</option>
-                </select>
-            </div>
-        </div>
-
-        <span class="section-title" style="color:#d35400;">★追加の自由記述（特記事項など）</span>
-        <textarea id="free-text-special" placeholder="上記で選択した内容に加え、特筆すべきエピソードがあれば入力してください。"></textarea>
-    </div>
-
-    <!-- (3) 行動の特徴・特技タブ -->
-    <div id="tab-behavior" class="tab-content">
-        <h2>(3) 行動の特徴、特技等</h2>
-        <div class="guidance-box">
-            💡 ポイント: 性格、対人関係、部活動への取り組みなどを記述します。
-        </div>
-        <div class="guidance-box custom-hint">
-            🌱 緑色のキーワードは追加したカスタムキーワードです。「×」ボタンで削除できます。
-        </div>
-        
-        <span class="section-title">性格・人柄</span>
-        <div class="checkbox-group" id="single-personality"></div>
-        <div class="add-keyword-area">
-            <input type="text" id="single-add-personality" placeholder="キーワードを入力">
-            <button onclick="addCustomKeyword('personality', 'single-add-personality')">＋ 追加</button>
-        </div>
-
-        <span class="section-title">対人関係・集団生活</span>
-        <div class="checkbox-group" id="single-interpersonal"></div>
-        <div class="add-keyword-area">
-            <input type="text" id="single-add-interpersonal" placeholder="キーワードを入力">
-            <button onclick="addCustomKeyword('interpersonal', 'single-add-interpersonal')">＋ 追加</button>
-        </div>
-
-        <span class="section-title">活動・特技</span>
-        <div class="checkbox-group" id="single-activities"></div>
-        <div class="add-keyword-area">
-            <input type="text" id="single-add-activities" placeholder="キーワードを入力">
-            <button onclick="addCustomKeyword('activities', 'single-add-activities')">＋ 追加</button>
-        </div>
-
-        <span class="section-title" style="color:#d35400;">★特記事項・エピソード（優先して記述されます）</span>
-        <textarea id="free-text-behavior" placeholder="例：文化祭でクラスの中心となって活躍した。〇〇部で県大会に出場した。困っている友人を助ける姿が見られた。"></textarea>
-    </div>
-
-    <hr>
-
-    <!-- 個別タブ用の文字数設定（一括入力タブ以外で表示） -->
-    <div class="controls" id="single-char-controls">
-        <label style="font-weight:bold;">作成する文字数目安: </label>
-        <input type="number" id="char-count" value="40" min="10" step="10">
-        <span>文字程度</span>
-    </div>
-
-    <div class="btn-area">
-        <div class="copy-reset-wrapper">
-            <div class="buttons-column">
-                <button class="btn btn-copy" onclick="copyPrompt()">📋 プロンプトをコピーする</button>
-                <button class="btn btn-reset" onclick="resetAllInputs()">🔄 入力内容をリセット</button>
-            </div>
-            <div class="spreadsheet-option">
-                <label>
-                    <input type="checkbox" id="spreadsheet-output">
-                    <span>スプレッドシートで出力する</span>
-                </label>
-                <span class="hint">(ここにチェックを入れると、プロンプトに<br>スプレッドシートの形式で出力する指示が追加されます)</span>
-            </div>
-        </div>
-        <p style="margin-top:20px; margin-bottom:10px; font-weight:bold;">② 使いたいAIを開いて「貼り付け」</p>
-        <a href="https://gemini.google.com/" target="_blank" class="btn btn-gemini">Geminiを開く</a>
-        <a href="https://chatgpt.com/" target="_blank" class="btn btn-chatgpt">ChatGPTを開く</a>
-        <p class="note">※AIの画面が開いたら、入力欄で右クリックして「貼り付け」てください。</p>
-    </div>
+        <p class="after">コピーしたら、AIを開いて貼り付けます。生徒の氏名など、個人が分かる内容は入力しないでください。</p>
+    </aside>
 </div>
 
+<dialog id="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">設定</h2>
+    <div class="set">
+        <h3><label for="count">クラスの人数</label></h3>
+        <div class="line"><input type="number" id="count" min="1" max="60"> 人</div>
+    </div>
+    <div class="set">
+        <h3>バックアップ</h3>
+        <p>入力内容は、このブラウザの中に自動で保存されます。ほかのパソコンで続きをするときや、履歴が消えるパソコンでは、ファイルに保存しておくと安心です。</p>
+        <div class="line">
+            <button type="button" class="btn" id="save-file">ファイルに保存</button>
+            <button type="button" class="btn" id="load-file">ファイルから読み込む</button>
+            <input type="file" id="file" accept=".json,application/json" hidden>
+        </div>
+    </div>
+    <div class="set">
+        <h3>全員分の消去</h3>
+        <p>全員の入力とできた文章を消します。追加したキーワードは残ります。共用のパソコンでは、作業が終わったら消してください。</p>
+        <div class="line"><button type="button" class="btn danger" id="clear-all">全員分を消す</button></div>
+    </div>
+    <div class="dialog-foot"><button type="button" class="btn" id="close-settings">閉じる</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="toast-undo">元に戻す</button></div>
+
 <script>
-    // デフォルトキーワードデータ
-    const defaultKeywords = {
-        'learning-attitude': [
-            "進路実現に向けて努力", "苦手科目の克服に努める", "得意科目を伸ばす", "真剣に授業に取り組む",
-            "努力を惜しまない", "手を抜くことなく努力", "自主学習に励む", "計画的に取り組む",
-            "根気強い", "高い目的意識", "地道に努力", "質問をする", "意欲的", "探究心がある",
-            "粘り強い", "集中力がある", "丁寧に取り組む", "勤勉", "自主的", "課題提出が良好",
-            "聞く姿勢が良い", "準備万端", "反復練習を厭わない", "向上心がある", "予習復習の励行", "ノート整理が上手",
-            "知的好奇心が旺盛", "自発的に学習", "着実に努力", "謙虚な気持ちで努力", "注意深く取り組む",
-            "学習習慣が確立", "落ち着いた学習態度", "学習意欲が高い", "自己をのばそうとする", "真面目に努力",
-            "目標に向かって前進", "困難にも立ち向かう", "最後までやり抜く"
-        ],
-        'learning-results': [
-            "高い成績を収めた", "成績を維持した", "成果を上げた", "全教科まんべんなく",
-            "論理的思考力", "表現力が豊か", "理解が早い", "独創的", "発表が得意", "多角的な視点",
-            "分析力が高い", "応用力がある", "知識が豊富", "疑問を持ち解決する", "関連付けて考える",
-            "柔軟な発想", "要点を捉えるのが上手", "活用力が高い", "正確に処理できる",
-            "語彙が豊か", "的確に書き表せる", "計画性に富む", "処理がテキパキ", "判断力がある",
-            "主体的に考える", "自己の意見を堂々と発表", "洞察力がある", "成績が向上した", "学力が伸びた"
-        ],
-        'personality': [
-            "明朗快活", "温厚で誠実", "穏やかで優しい", "素直で礼儀正しい", "真面目", "落ち着きがある",
-            "芯が強い", "正義感が強い", "粘り強い", "感受性豊か", "愛嬌がある", "ユーモアがある",
-            "明朗", "快活", "実直", "忍耐強い", "努力家", "几帳面", "根気強い", "謙虚", "慎重",
-            "度胸がある", "精神的に安定している", "前向き", "情緒が安定している",
-            "誠実", "温和", "温順", "物静か", "善良", "純真", "思慮深い", "控えめ", "主体的",
-            "楽天的", "意志が強い", "心配りが細やか", "純朴"
-        ],
-        'interpersonal': [
-            "級友からの信頼が厚い", "誰とでも分け隔てなく接する", "協調性に富む", "リーダーシップがある",
-            "思いやりがある", "フォロワーシップ", "ムードメーカー", "場を和ませる", "他者に寛容",
-            "配慮ができる", "責任感", "世話好き", "誰とでも仲良くできる", "公正", "助け合いの精神",
-            "人望が厚い", "調整役が得意", "コミュニケーション能力が高い", "友好的",
-            "親しまれている", "奉仕的によく働く", "周囲に明るい雰囲気を与える", "面倒見が良い",
-            "まとめ役として活躍", "他人の意見を尊重", "他人の立場で考える", "友人と協力できる",
-            "相手の立場を理解", "周囲への気配りができる"
-        ],
-        'activities': [
-            "部活動に熱心", "行事で活躍", "責任感が強い", "率先して行動",
-            "最後までやり遂げる", "困難を乗り越える", "ボランティア活動に参加"
-        ]
-    };
+/* ==================================================================
+   キーワードと係の仕事内容（文言を変えたいときはここを編集）
+   ================================================================== */
+const defaultKeywords = {
+    'learning-attitude': [
+        "進路実現に向けて努力", "苦手科目の克服に努める", "得意科目を伸ばす", "真剣に授業に取り組む",
+        "努力を惜しまない", "手を抜くことなく努力", "自主学習に励む", "計画的に取り組む",
+        "根気強い", "高い目的意識", "地道に努力", "質問をする", "意欲的", "探究心がある",
+        "粘り強い", "集中力がある", "丁寧に取り組む", "勤勉", "自主的", "課題提出が良好",
+        "聞く姿勢が良い", "準備万端", "反復練習を厭わない", "向上心がある", "予習復習の励行", "ノート整理が上手",
+        "知的好奇心が旺盛", "自発的に学習", "着実に努力", "謙虚な気持ちで努力", "注意深く取り組む",
+        "学習習慣が確立", "落ち着いた学習態度", "学習意欲が高い", "自己をのばそうとする", "真面目に努力",
+        "目標に向かって前進", "困難にも立ち向かう", "最後までやり抜く"
+    ],
+    'learning-results': [
+        "高い成績を収めた", "成績を維持した", "成果を上げた", "全教科まんべんなく",
+        "論理的思考力", "表現力が豊か", "理解が早い", "独創的", "発表が得意", "多角的な視点",
+        "分析力が高い", "応用力がある", "知識が豊富", "疑問を持ち解決する", "関連付けて考える",
+        "柔軟な発想", "要点を捉えるのが上手", "活用力が高い", "正確に処理できる",
+        "語彙が豊か", "的確に書き表せる", "計画性に富む", "処理がテキパキ", "判断力がある",
+        "主体的に考える", "自己の意見を堂々と発表", "洞察力がある", "成績が向上した", "学力が伸びた"
+    ],
+    'personality': [
+        "明朗快活", "温厚で誠実", "穏やかで優しい", "素直で礼儀正しい", "真面目", "落ち着きがある",
+        "芯が強い", "正義感が強い", "粘り強い", "感受性豊か", "愛嬌がある", "ユーモアがある",
+        "明朗", "快活", "実直", "忍耐強い", "努力家", "几帳面", "根気強い", "謙虚", "慎重",
+        "度胸がある", "精神的に安定している", "前向き", "情緒が安定している",
+        "誠実", "温和", "温順", "物静か", "善良", "純真", "思慮深い", "控えめ", "主体的",
+        "楽天的", "意志が強い", "心配りが細やか", "純朴"
+    ],
+    'interpersonal': [
+        "級友からの信頼が厚い", "誰とでも分け隔てなく接する", "協調性に富む", "リーダーシップがある",
+        "思いやりがある", "フォロワーシップ", "ムードメーカー", "場を和ませる", "他者に寛容",
+        "配慮ができる", "責任感", "世話好き", "誰とでも仲良くできる", "公正", "助け合いの精神",
+        "人望が厚い", "調整役が得意", "コミュニケーション能力が高い", "友好的",
+        "親しまれている", "奉仕的によく働く", "周囲に明るい雰囲気を与える", "面倒見が良い",
+        "まとめ役として活躍", "他人の意見を尊重", "他人の立場で考える", "友人と協力できる",
+        "相手の立場を理解", "周囲への気配りができる"
+    ],
+    'activities': [
+        "部活動に熱心", "行事で活躍", "責任感が強い", "率先して行動",
+        "最後までやり遂げる", "困難を乗り越える", "ボランティア活動に参加"
+    ]
+};
 
-    // カスタムキーワードをlocalStorageから読み込み
-    function getCustomKeywords(category) {
-        const stored = localStorage.getItem('customKeywords_' + category);
-        return stored ? JSON.parse(stored) : [];
-    }
-
-    // カスタムキーワードをlocalStorageに保存
-    function saveCustomKeywords(category, keywords) {
-        localStorage.setItem('customKeywords_' + category, JSON.stringify(keywords));
-    }
-
-    // キーワードのHTMLを生成
-    function createKeywordLabel(value, displayText, isCustom = false) {
-        const label = document.createElement('label');
-        if (isCustom) {
-            label.className = 'custom-keyword';
-        }
-        
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.value = value;
-        
-        const span = document.createElement('span');
-        span.textContent = displayText;
-        
-        label.appendChild(checkbox);
-        label.appendChild(span);
-        
-        if (isCustom) {
-            const deleteBtn = document.createElement('span');
-            deleteBtn.className = 'delete-btn';
-            deleteBtn.textContent = '×';
-            deleteBtn.onclick = function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                deleteCustomKeyword(value, label.closest('.checkbox-group').id.replace('batch-', '').replace('single-', ''));
-            };
-            label.appendChild(deleteBtn);
-        }
-        
-        return label;
-    }
-
-    // キーワード一覧を描画（バッチ用とシングル用の両方）
-    function renderKeywords(category) {
-        const defaultList = defaultKeywords[category] || [];
-        const customList = getCustomKeywords(category);
-        
-        // batch用
-        const batchContainer = document.getElementById('batch-' + category);
-        if (batchContainer) {
-            batchContainer.innerHTML = '';
-            defaultList.forEach(kw => {
-                batchContainer.appendChild(createKeywordLabel(kw, kw, false));
-            });
-            customList.forEach(kw => {
-                batchContainer.appendChild(createKeywordLabel(kw, kw, true));
-            });
-        }
-        
-        // single用
-        const singleContainer = document.getElementById('single-' + category);
-        if (singleContainer) {
-            singleContainer.innerHTML = '';
-            defaultList.forEach(kw => {
-                singleContainer.appendChild(createKeywordLabel(kw, kw, false));
-            });
-            customList.forEach(kw => {
-                singleContainer.appendChild(createKeywordLabel(kw, kw, true));
-            });
-        }
-    }
-
-    // カスタムキーワードを追加
-    function addCustomKeyword(category, inputId) {
-        const input = document.getElementById(inputId);
-        const keyword = input.value.trim();
-        
-        if (!keyword) {
-            alert('キーワードを入力してください。');
-            return;
-        }
-        
-        // 重複チェック
-        const defaultList = defaultKeywords[category] || [];
-        const customList = getCustomKeywords(category);
-        
-        if (defaultList.includes(keyword) || customList.includes(keyword)) {
-            alert('このキーワードは既に存在します。');
-            return;
-        }
-        
-        // 追加して保存
-        customList.push(keyword);
-        saveCustomKeywords(category, customList);
-        
-        // 再描画
-        renderKeywords(category);
-        
-        // 入力欄をクリア
-        input.value = '';
-    }
-
-    // カスタムキーワードを削除
-    function deleteCustomKeyword(keyword, category) {
-        if (!confirm(`「${keyword}」を削除しますか？`)) {
-            return;
-        }
-        
-        let customList = getCustomKeywords(category);
-        customList = customList.filter(kw => kw !== keyword);
-        saveCustomKeywords(category, customList);
-        
-        // 再描画
-        renderKeywords(category);
-    }
-
-    // 委員会・係の仕事内容データ (Excelデータより)
-    const committeeData = {
+const committeeData = {
     "室長": [
         "クラスのまとめ役として、号令やLTの進行に尽力した。",
         "行事や集会において、周囲への指示や整列を率先して行った。",
@@ -600,7 +426,6 @@
         "エコキャップ回収活動等の奉仕活動に、中心となって尽力した。",
         "赤い羽根募金の呼びかけを丁寧に行い、福祉意識の向上に貢献した。",
         "地域との交流行事において、細やかな配慮を持って行動した。",
-        "エコキャップ回収活動等の奉仕活動に、中心となって尽力した。",
         "募金活動の呼びかけを熱心に行い、周囲の福祉意識を高める役割を果たした。"
     ],
     "保健委員": [
@@ -689,408 +514,746 @@
     ]
 };
 
-    // 個別タブ用の初期化
-    function initCommitteeSelects() {
-        const selects = ['early', 'late', 'both'];
-        selects.forEach(s => {
-            const el = document.getElementById('committee-' + s);
-            el.innerHTML = "";
-            Object.keys(committeeData).forEach(name => {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name;
-                el.appendChild(opt);
-            });
-            updateWorkContent(s);
-        });
+const SUFFIXES = [
+    "意欲的に仕事に取り組むことができた。",
+    "熱心に仕事に取り組むことができた。",
+    "最後まで責任を持って取り組むことができた。",
+    "周囲と協力して円滑に進めることができた。"
+];
+
+/* ==================================================================
+   項目の定義
+   ================================================================== */
+const SECTIONS = {
+    learning: {
+        no: '(1)', title: '学習における特徴等', short: '学習', chars: 40,
+        cats: [['learning-attitude', '学習姿勢・意欲'], ['learning-results', '成果・能力']],
+        freeLabel: '特記事項', freeName: '特記事項・エピソード',
+        placeholder: '例：特に英語の長文読解に力を入れた。数学の難問にも粘り強く取り組んだ。5教科を中心に学習した。'
+    },
+    special: {
+        no: '(2)', title: '特別活動に関する事実及び所見', short: '特別活動', chars: 60,
+        cats: [],
+        freeLabel: '特記事項', freeName: '特記事項',
+        placeholder: '選んだ内容に加えて、特筆すべきエピソードがあれば入力してください。'
+    },
+    behavior: {
+        no: '(3)', title: '行動の特徴、特技等', short: '行動', chars: 60,
+        cats: [['personality', '性格・人柄'], ['interpersonal', '対人関係・集団生活'], ['activities', '活動・特技']],
+        freeLabel: '特記事項・エピソード', freeName: '特記事項・エピソード',
+        placeholder: '例：文化祭でクラスの中心となって活躍した。〇〇部で県大会に出場した。困っている友人を助ける姿が見られた。'
     }
+};
+const KEYS = Object.keys(SECTIONS);
+const CATS = KEYS.flatMap(k => SECTIONS[k].cats.map(c => c[0]));
+const TERMS = { early: '前期', late: '後期', both: '前後期' };
+const GROUP_SIZE = 10;
+const NONE = 'NONE', OTHER = 'OTHER', CUSTOM = 'CUSTOM';
 
-    // 一括入力タブ用の初期化
-    function initBatchCommitteeSelects() {
-        const selects = ['early', 'late', 'both'];
-        selects.forEach(s => {
-            const el = document.getElementById('batch-committee-' + s);
-            el.innerHTML = "";
-            Object.keys(committeeData).forEach(name => {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = name;
-                el.appendChild(opt);
-            });
-            updateBatchWorkContent(s);
-        });
+/* ==================================================================
+   状態と保存（このブラウザの中だけに保存し、外部へは送信しない）
+   ================================================================== */
+const STORE = 'yoroku_state_v2';
+const $ = id => document.getElementById(id);
+const str = v => typeof v === 'string' ? v : '';
+const clamp = (v, lo, hi, fallback) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(hi, Math.max(lo, n)) : fallback; };
+
+function blankStudent() { return normalizeStudent({}); }
+
+function normalizeStudent(s) {
+    s = s || {};
+    const out = { kw: {}, free: {}, mode: s.mode === 'both' ? 'both' : 'separate', duty: {}, suffix: SUFFIXES.includes(s.suffix) ? s.suffix : SUFFIXES[0] };
+    CATS.forEach(c => { const a = s.kw && s.kw[c]; out.kw[c] = Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; });
+    KEYS.forEach(k => { out.free[k] = str(s.free && s.free[k]); });
+    Object.keys(TERMS).forEach(t => { const d = (s.duty && s.duty[t]) || {}; out.duty[t] = { c: str(d.c), name: str(d.name), w: str(d.w), own: str(d.own) }; });
+    return out;
+}
+
+function normalizeState(raw) {
+    raw = raw || {};
+    const s = { count: clamp(raw.count, 1, 60, 40), current: 1, sections: {}, chars: {}, table: !!raw.table, withNo: raw.withNo !== false, students: {}, results: {} };
+    KEYS.forEach(k => {
+        s.sections[k] = !(raw.sections && raw.sections[k] === false);
+        s.chars[k] = clamp(raw.chars && raw.chars[k], 10, 1000, SECTIONS[k].chars);
+    });
+    if (!KEYS.some(k => s.sections[k])) KEYS.forEach(k => { s.sections[k] = true; });
+    for (let n = 1; n <= 60; n++) {
+        if (raw.students && raw.students[n]) s.students[n] = normalizeStudent(raw.students[n]);
+        const r = raw.results && raw.results[n];
+        if (r) { s.results[n] = {}; KEYS.forEach(k => { s.results[n][k] = str(r[k]); }); }
     }
+    s.current = clamp(raw.current, 1, s.count, 1);
+    return s;
+}
 
-    function updateWorkContent(type) {
-        const committee = document.getElementById('committee-' + type).value;
-        const workSelect = document.getElementById('work-' + type);
-        workSelect.innerHTML = "";
-        
-        if(committeeData[committee]){
-             committeeData[committee].forEach(text => {
-                const opt = document.createElement('option');
-                opt.value = text;
-                opt.textContent = text;
-                workSelect.appendChild(opt);
-            });
-        }
+function readStore(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+function writeStore(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch (e) { toast('このブラウザには保存できませんでした。設定から「ファイルに保存」を使ってください。'); return false; }
+}
 
-        const customOpt = document.createElement('option');
-        customOpt.value = "CUSTOM";
-        customOpt.textContent = "自由記述(手入力)";
-        workSelect.appendChild(customOpt);
+let state = normalizeState(readStore(STORE));
+let view = 'input', scope = 'one', groupIndex = 0;
+const copied = new Set();
 
-        checkCustomInput(type);
+const save = () => writeStore(STORE, state);
+const student = (n = state.current) => state.students[n] || (state.students[n] = blankStudent());
+const active = () => KEYS.filter(k => state.sections[k]);
+
+/* 追加したキーワード。保存先の名前は旧版と同じなので、昨年度に追加したものも引き継がれる */
+const getCustom = c => { const a = readStore('customKeywords_' + c); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; };
+const setCustom = (c, list) => writeStore('customKeywords_' + c, list);
+
+/* ==================================================================
+   入力状況
+   ================================================================== */
+function dutyOf(s, t) {
+    const d = s.duty[t];
+    const name = d.c === OTHER ? d.name.trim() : (d.c === NONE ? '' : d.c);
+    if (!name) return null;
+    return { name, work: (d.c === OTHER || d.w === CUSTOM) ? d.own.trim() : d.w };
+}
+const termsOf = s => s.mode === 'both' ? ['both'] : ['early', 'late'];
+
+function sectionDone(s, k) {
+    if (k === 'special') {
+        const terms = termsOf(s);
+        const chosen = terms.every(t => s.duty[t].c === NONE || dutyOf(s, t));
+        return chosen && (terms.some(t => dutyOf(s, t)) || !!s.free.special.trim());
     }
+    return !!s.free[k].trim() || SECTIONS[k].cats.some(([c]) => s.kw[c].length);
+}
+function sectionTouched(s, k) {
+    return !!s.free[k].trim() || SECTIONS[k].cats.some(([c]) => s.kw[c].length) || (k === 'special' && termsOf(s).some(t => s.duty[t].c));
+}
+function statusOf(n) {
+    const s = state.students[n];
+    if (!s || !KEYS.some(k => sectionTouched(s, k))) return 'empty';
+    return active().every(k => sectionDone(s, k)) ? 'done' : 'partial';
+}
+const numbers = () => Array.from({ length: state.count }, (_, i) => i + 1);
 
-    function updateBatchWorkContent(type) {
-        const committee = document.getElementById('batch-committee-' + type).value;
-        const workSelect = document.getElementById('batch-work-' + type);
-        workSelect.innerHTML = "";
-        
-        if(committeeData[committee]){
-             committeeData[committee].forEach(text => {
-                const opt = document.createElement('option');
-                opt.value = text;
-                opt.textContent = text;
-                workSelect.appendChild(opt);
-            });
-        }
+/* ==================================================================
+   プロンプト（1人分の文面は旧版と同じ）
+   ================================================================== */
+function keywordsOf(s, k) {
+    return SECTIONS[k].cats.flatMap(([c]) => {
+        const order = [...defaultKeywords[c], ...getCustom(c)];
+        return [...order.filter(x => s.kw[c].includes(x)), ...s.kw[c].filter(x => !order.includes(x))];
+    });
+}
 
-        const customOpt = document.createElement('option');
-        customOpt.value = "CUSTOM";
-        customOpt.textContent = "自由記述(手入力)";
-        workSelect.appendChild(customOpt);
+function infoOf(s, k) {
+    const free = `- ${SECTIONS[k].freeName}: ${s.free[k] || 'なし'}`;
+    if (k !== 'special') return `- 選択されたキーワード: ${keywordsOf(s, k).join('、') || '特になし'}\n${free}`;
 
-        checkBatchCustomInput(type);
+    const phrase = d => d.work ? `${d.name}として「${d.work}」` : d.name;
+    if (s.mode === 'both') {
+        const d = dutyOf(s, 'both');
+        if (!d) return `- 委員会・係: 特になし\n${free}`;
+        return `- 活動パターン: 前後期で同じ係\n- 委員会・係: ${d.name}\n${d.work ? `- 仕事内容: 「${d.work}」\n` : ''}- 取り組みの姿勢: ${s.suffix}\n${free}`;
     }
+    const e = dutyOf(s, 'early'), l = dutyOf(s, 'late');
+    if (!e && !l) return `- 委員会・係: 特になし\n${free}`;
+    return `- 活動パターン: 前期・後期で別の係\n- 前期: ${e ? phrase(e) : '特になし'}\n- 後期: ${l ? phrase(l) : '特になし'}\n${free}`;
+}
 
-    function checkCustomInput(type) {
-        const workVal = document.getElementById('work-' + type).value;
-        const customInput = document.getElementById('custom-' + type);
-        
-        if (workVal === "CUSTOM") {
-            customInput.classList.add('active');
-        } else {
-            customInput.classList.remove('active');
-        }
+function howOf(s, k) {
+    if (k !== 'special') return '選択されたキーワードを自然につなげてください。';
+    if (s.mode === 'both' && dutyOf(s, 'both')) return '「前後期ともに〜として、〜し、〜できた。」のように、通年の活動として記述してください。';
+    if (s.mode === 'separate') {
+        const e = dutyOf(s, 'early'), l = dutyOf(s, 'late');
+        if (e && l) return '「前期は〜。後期は〜。」のように、それぞれの活動を自然な文章で記述してください。';
+        if (e || l) return `${e ? '前期' : '後期'}の活動だけを自然な文章で記述し、${e ? '後期' : '前期'}には触れないでください。`;
     }
+    return '特記事項の内容だけをもとに、自然な文章で記述してください。';
+}
 
-    function checkBatchCustomInput(type) {
-        const workVal = document.getElementById('batch-work-' + type).value;
-        const customInput = document.getElementById('batch-custom-' + type);
-        
-        if (workVal === "CUSTOM") {
-            customInput.classList.add('active');
-        } else {
-            customInput.classList.remove('active');
-        }
-    }
+function rulesOf(k, how) {
+    const S = SECTIONS[k];
+    return `1. **書き出し:** 必ず半角の「${S.no}」から書き始めてください。
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「${S.freeName}」の内容は**最優先**で反映させてください。${how}
+4. **文字数:** およそ${state.chars[k]}文字程度にまとめてください。`;
+}
 
-    function updateSpecialForm() {
-        const mode = document.getElementById('term-select').value;
-        document.getElementById('separate-fields').style.display = (mode === 'separate' ? 'block' : 'none');
-        document.getElementById('both-fields').style.display = (mode === 'both' ? 'block' : 'none');
-    }
+const columns = (keys, offset) => keys.map((k, i) => `${SECTIONS[k].no}を${'ABCD'[i + offset]}列`).join('、');
 
-    function updateBatchSpecialForm() {
-        const mode = document.getElementById('batch-term-select').value;
-        document.getElementById('batch-separate-fields').style.display = (mode === 'separate' ? 'block' : 'none');
-        document.getElementById('batch-both-fields').style.display = (mode === 'both' ? 'block' : 'none');
-    }
+/* 1人・1項目 */
+function promptSingle(s, k) {
+    const S = SECTIONS[k];
+    return `# 命令
 
-    let currentTab = 'batch';
-    const defaultCharCounts = { 'learning': 40, 'special': 60, 'behavior': 60 };
+あなたは日本の高校教師です。指導要録における生徒の「${S.title}」の欄に記入する文章を作成してください。
 
-    function switchTab(tabName) {
-        currentTab = tabName;
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-        document.getElementById('tab-' + tabName).classList.add('active');
-        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-        event.target.classList.add('active');
-        
-        // 一括入力タブの場合は個別の文字数コントロールを非表示
-        if (tabName === 'batch') {
-            document.getElementById('single-char-controls').style.display = 'none';
-        } else {
-            document.getElementById('single-char-controls').style.display = 'flex';
-            if (defaultCharCounts[tabName]) {
-                document.getElementById('char-count').value = defaultCharCounts[tabName];
-            }
-        }
-    }
+# 生徒の情報
+${infoOf(s, k)}
 
-    // 一括入力用のプロンプト生成
-    function generateBatchPrompt() {
-        const charLearning = document.getElementById('batch-char-learning').value;
-        const charSpecial = document.getElementById('batch-char-special').value;
-        const charBehavior = document.getElementById('batch-char-behavior').value;
+# 出力ルール（厳守）
+1. **書き出し:** 必ず半角の「${S.no}」から書き始めてください。（例: ${S.no}進路実現に向け...）
+2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
+3. **内容:** - 肯定的かつ教育的な視点で、格調高い表現を使用してください。
+   - 「特記事項・エピソード」の内容は**最優先**で反映させてください。
+   - ${howOf(s, k)}
+4. **文字数:** およそ${state.chars[k]}文字程度にまとめてください。
+5. **その他:** - カッコを使う場合は必ず半角の「( )」を使用してください。
+   - 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。`;
+}
 
-        // (1) 学習における特徴
-        const learningKeywords = Array.from(document.querySelectorAll('#batch-learning-attitude input:checked, #batch-learning-results input:checked')).map(i => i.value);
-        const learningFreeText = document.getElementById('batch-free-text-learning').value || 'なし';
+/* 1人・複数項目 */
+function promptOne(s, keys) {
+    if (keys.length === 1) return promptSingle(s, keys[0]);
+    const blocks = keys.map(k => `## ${SECTIONS[k].no} ${SECTIONS[k].title}
 
-        // (2) 特別活動
-        const mode = document.getElementById('batch-term-select').value;
-        let specialInfo = "";
-        
-        const getBatchWork = (type) => {
-            const selectVal = document.getElementById('batch-work-' + type).value;
-            if (selectVal === 'CUSTOM') return document.getElementById('batch-custom-' + type).value;
-            return selectVal;
-        };
+### 生徒の情報
+${infoOf(s, k)}
 
-        if (mode === 'separate') {
-            const ce = document.getElementById('batch-committee-early').value;
-            const we = getBatchWork('early');
-            const cl = document.getElementById('batch-committee-late').value;
-            const wl = getBatchWork('late');
-            specialInfo = `- 活動パターン: 前期・後期で別の係\n- 前期: ${ce}として「${we}」\n- 後期: ${cl}として「${wl}」`;
-        } else {
-            const cb = document.getElementById('batch-committee-both').value;
-            const wb = getBatchWork('both');
-            const suffix = document.getElementById('batch-work-suffix').value;
-            specialInfo = `- 活動パターン: 前後期で同じ係\n- 委員会・係: ${cb}\n- 仕事内容: 「${wb}」\n- 取り組みの姿勢: ${suffix}`;
-        }
-        const specialFreeText = document.getElementById('batch-free-text-special').value || 'なし';
+### 出力ルール
+${rulesOf(k, howOf(s, k))}`).join('\n\n---\n\n');
+    const table = state.table ? `\n- Excelにコピーするので、スプレッドシートで出力してください。${columns(keys, 0)}としてください。Excelへ貼り付けた際に1行目が空白にならないよう、見出し用の枠組みを完全に排除し、データのみの1行構成で出力してください。` : '';
+    return `# 命令
 
-        // (3) 行動の特徴
-        const behaviorKeywords = Array.from(document.querySelectorAll('#batch-personality input:checked, #batch-interpersonal input:checked, #batch-activities input:checked')).map(i => i.value);
-        const behaviorFreeText = document.getElementById('batch-free-text-behavior').value || 'なし';
-
-        let specialInstruction = "";
-        if(mode === 'separate'){
-            specialInstruction = "「前期は〜。後期は〜。」のように、それぞれの活動を自然な文章で記述してください。";
-        }else{
-            specialInstruction = "「前後期ともに〜として、〜し、〜できた。」のように、通年の活動として記述してください。";
-        }
-
-        return `
-# 命令
-
-あなたは日本の高校教師です。指導要録における生徒の所見を、以下の3項目について作成してください。
+あなたは日本の高校教師です。指導要録における生徒の所見を、以下の${keys.length}項目について作成してください。
 
 ---
 
-## (1) 学習における特徴等
-
-### 生徒の情報
-- 選択されたキーワード: ${learningKeywords.join('、') || '特になし'}
-- 特記事項・エピソード: ${learningFreeText}
-
-### 出力ルール
-1. **書き出し:** 必ず半角の「(1)」から書き始めてください。
-2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
-3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項・エピソード」の内容は**最優先**で反映させてください。選択されたキーワードを自然につなげてください。
-4. **文字数:** およそ${charLearning}文字程度にまとめてください。
-
----
-
-## (2) 特別活動に関する事実及び所見
-
-### 生徒の情報
-${specialInfo}
-- 特記事項: ${specialFreeText}
-
-### 出力ルール
-1. **書き出し:** 必ず半角の「(2)」から書き始めてください。
-2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
-3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項」の内容は**最優先**で反映させてください。${specialInstruction}
-4. **文字数:** およそ${charSpecial}文字程度にまとめてください。
-
----
-
-## (3) 行動の特徴、特技等
-
-### 生徒の情報
-- 選択されたキーワード: ${behaviorKeywords.join('、') || '特になし'}
-- 特記事項・エピソード: ${behaviorFreeText}
-
-### 出力ルール
-1. **書き出し:** 必ず半角の「(3)」から書き始めてください。
-2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
-3. **内容:** 肯定的かつ教育的な視点で、格調高い表現を使用してください。「特記事項・エピソード」の内容は**最優先**で反映させてください。選択されたキーワードを自然につなげてください。
-4. **文字数:** およそ${charBehavior}文字程度にまとめてください。
+${blocks}
 
 ---
 
 # 共通ルール（厳守）
 - カッコを使う場合は必ず半角の「( )」を使用してください。
 - 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。
-- 3つの項目を順番に出力してください。
-${document.getElementById('spreadsheet-output').checked ? '- Excelにコピーするので、スプレッドシートで出力してください。(1)をA列、(2)をB列、(3)をC列としてください。Excelへ貼り付けた際に1行目が空白にならないよう、見出し用の枠組みを完全に排除し、データのみの1行構成で出力してください。' : ''}
-        `;
-    }
+- ${keys.length}つの項目を順番に出力してください。${table}`;
+}
 
-    // 個別タブ用のプロンプト生成
-    function generateSinglePrompt() {
-        let containerId, freeTextId, categoryName, headerPrefix;
-        let infoText = "";
-        const charCount = document.getElementById('char-count').value;
+/* 複数人まとめて */
+function promptMany(list, keys) {
+    const rules = keys.map(k => `## ${SECTIONS[k].no} ${SECTIONS[k].title}
+${rulesOf(k, k === 'special' ? '各生徒の「書き方」に従ってください。' : howOf(null, k))}`).join('\n\n');
+    const people = list.map(n => {
+        const s = student(n);
+        return `## ${n}番\n\n` + keys.map(k => `### ${SECTIONS[k].no} ${SECTIONS[k].title}\n${infoOf(s, k)}${k === 'special' ? `\n- 書き方: ${howOf(s, k)}` : ''}`).join('\n\n');
+    }).join('\n\n');
+    return `# 命令
 
-        if (currentTab === 'learning') {
-            containerId = 'tab-learning';
-            freeTextId = 'free-text-learning';
-            categoryName = '「学習における特徴等」';
-            headerPrefix = '(1)';
-            const k = Array.from(document.querySelectorAll('#single-learning-attitude input:checked, #single-learning-results input:checked')).map(i => i.value);
-            infoText = `- 選択されたキーワード: ${k.join('、') || '特になし'}\n- 特記事項・エピソード: ${document.getElementById('free-text-learning').value || 'なし'}`;
-        } else if (currentTab === 'special') {
-            categoryName = '「特別活動に関する事実及び所見」';
-            headerPrefix = '(2)';
-            const mode = document.getElementById('term-select').value;
-            
-            const getWork = (type) => {
-                const selectVal = document.getElementById('work-' + type).value;
-                if (selectVal === 'CUSTOM') return document.getElementById('custom-' + type).value;
-                return selectVal;
-            };
+あなたは日本の高校教師です。指導要録における生徒の所見を、下記の生徒${list.length}人について、1人につき${keys.length}項目ずつ作成してください。
 
-            if (mode === 'separate') {
-                const ce = document.getElementById('committee-early').value;
-                const we = getWork('early');
-                const cl = document.getElementById('committee-late').value;
-                const wl = getWork('late');
-                infoText = `- 活動パターン: 前期・後期で別の係\n- 前期: ${ce}として「${we}」\n- 後期: ${cl}として「${wl}」\n- 特記事項: ${document.getElementById('free-text-special').value}`;
-            } else {
-                const cb = document.getElementById('committee-both').value;
-                const wb = getWork('both');
-                const suffix = document.getElementById('work-suffix').value;
-                infoText = `- 活動パターン: 前後期で同じ係\n- 委員会・係: ${cb}\n- 仕事内容: 「${wb}」\n- 取り組みの姿勢: ${suffix}\n- 特記事項: ${document.getElementById('free-text-special').value}`;
-            }
+---
 
-        } else {
-            containerId = 'tab-behavior';
-            freeTextId = 'free-text-behavior';
-            categoryName = '「行動の特徴、特技等」';
-            headerPrefix = '(3)';
-            const k = Array.from(document.querySelectorAll('#single-personality input:checked, #single-interpersonal input:checked, #single-activities input:checked')).map(i => i.value);
-            infoText = `- 選択されたキーワード: ${k.join('、') || '特になし'}\n- 特記事項・エピソード: ${document.getElementById('free-text-behavior').value || 'なし'}`;
-        }
+# 項目ごとの出力ルール
 
-        let specialInstruction = "";
-        if(currentTab === 'special'){
-             const mode = document.getElementById('term-select').value;
-             if(mode === 'separate'){
-                specialInstruction = "「前期は〜。後期は〜。」のように、それぞれの活動を自然な文章で記述してください。";
-             }else{
-                specialInstruction = "「前後期ともに〜として、〜し、〜できた。」のように、通年の活動として記述してください。";
-             }
-        } else {
-            specialInstruction = "選択されたキーワードを自然につなげてください。";
-        }
+${rules}
 
-        return `
-# 命令
-
-あなたは日本の高校教師です。指導要録における生徒の${categoryName}の欄に記入する文章を作成してください。
+---
 
 # 生徒の情報
-${infoText}
 
-# 出力ルール（厳守）
-1. **書き出し:** 必ず半角の「${headerPrefix}」から書き始めてください。（例: ${headerPrefix}進路実現に向け...）
-2. **文体:** 文末は「〜である」「〜が見られる」「〜に取り組んだ」などの常体（だ・である調）で統一してください。
-3. **内容:** - 肯定的かつ教育的な視点で、格調高い表現を使用してください。
-   - 「特記事項・エピソード」の内容は**最優先**で反映させてください。
-   - ${specialInstruction}
-4. **文字数:** およそ${charCount}文字程度にまとめてください。
-5. **その他:** - カッコを使う場合は必ず半角の「( )」を使用してください。
-   - 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。
-        `;
+${people}
+
+---
+
+# 共通ルール（厳守）
+- 生徒ごとに独立して作成し、ほかの生徒の情報を混ぜないでください。
+- 生徒どうしで同じ言い回しが続かないよう、表現を変えてください。
+- カッコを使う場合は必ず半角の「( )」を使用してください。
+- 余計な挨拶や説明は不要です。指導要録に入力する文章のみを出力してください。
+- Excelにコピーするので、スプレッドシートで出力してください。番号をA列、${columns(keys, 1)}とし、1人につき1行で、${list.length}人全員を番号順に出力してください。見出しの行は付けず、データのみの${list.length}行で出力してください。`;
+}
+
+function groups() {
+    const done = numbers().filter(n => statusOf(n) === 'done');
+    const out = [];
+    for (let i = 0; i < done.length; i += GROUP_SIZE) out.push(done.slice(i, i + GROUP_SIZE));
+    return out;
+}
+const groupName = g => g.length === 1 ? `${g[0]}番` : `${g[0]}〜${g[g.length - 1]}番`;
+
+function currentPrompt() {
+    if (scope === 'one') return statusOf(state.current) === 'empty' ? '' : promptOne(student(), active());
+    const g = groups()[groupIndex];
+    return g ? promptMany(g, active()) : '';
+}
+
+/* ==================================================================
+   画面の部品
+   ================================================================== */
+function el(tag, props, ...kids) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+        if (k in node && k !== 'list') node[k] = v; else node.setAttribute(k, v);
     }
+    node.append(...kids.filter(x => x !== null && x !== undefined));
+    return node;
+}
 
-    function generatePromptText() {
-        if (currentTab === 'batch') {
-            return generateBatchPrompt();
-        } else {
-            return generateSinglePrompt();
-        }
+let toastTimer, undoFn;
+function toast(text, undo) {
+    $('toast-text').textContent = text;
+    undoFn = undo;
+    $('toast-undo').hidden = !undo;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 8000 : 4000);
+}
+
+async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
+        const back = document.activeElement;
+        const t = el('textarea', { value: text, style: 'position:fixed;top:0;left:0;width:1px;height:1px;min-height:0;opacity:0' });
+        document.body.append(t);
+        t.focus({ preventScroll: true });
+        t.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { /* 下で知らせる */ }
+        t.remove();
+        if (back) back.focus({ preventScroll: true });
+        if (!ok) toast('コピーできませんでした。文章を選択して、Ctrl+Cでコピーしてください。');
+        return ok;
     }
+}
 
-    function copyPrompt() {
-        const prompt = generatePromptText();
-        const copyBtn = document.querySelector('.btn-copy');
-        const originalText = copyBtn.innerText;
-        
-        navigator.clipboard.writeText(prompt).then(() => {
-            copyBtn.innerText = '✅ コピーしました！';
-            copyBtn.style.backgroundColor = '#27ae60';
-            setTimeout(() => {
-                copyBtn.innerText = originalText;
-            }, 1000);
-        }).catch(err => {
-            console.error('コピーに失敗しました', err);
-            alert('コピーに失敗しました。手動でコピーしてください。');
-        });
+/* ---- 左の出席番号 ---- */
+const STATUS_TEXT = { empty: '未入力', partial: '途中', done: '完了' };
+function renderRoster() {
+    const box = $('roster');
+    if (box.children.length !== state.count) {
+        box.replaceChildren(...numbers().map(n => el('button', { type: 'button', className: 'seat', textContent: n, onclick: () => goTo(n) })));
     }
+    let done = 0;
+    numbers().forEach((n, i) => {
+        const b = box.children[i], st = statusOf(n);
+        if (st === 'done') done++;
+        b.dataset.status = st;
+        b.setAttribute('aria-current', String(n === state.current));
+        b.setAttribute('aria-label', `${n}番 ${STATUS_TEXT[st]}`);
+    });
+    $('tally').replaceChildren(el('b', { textContent: done }), ` / ${state.count}人 完了`);
+}
 
-    // 全キーワードカテゴリを初期化
-    function initAllKeywords() {
-        const categories = ['learning-attitude', 'learning-results', 'personality', 'interpersonal', 'activities'];
-        categories.forEach(cat => renderKeywords(cat));
-    }
+/* ---- 中央の入力欄 ---- */
+function renderForm() {
+    const s = student(), n = state.current;
+    $('who').textContent = `${n}番`;
+    $('prev').disabled = n <= 1;
+    $('next').disabled = n >= state.count;
+    $('next-bottom').textContent = n < state.count ? `次の生徒へ（${n + 1}番）` : '最後の生徒です';
+    $('next-bottom').disabled = n >= state.count;
+    $('sheets').replaceChildren(...active().map(k => renderSheet(s, k)));
+    $('jump').replaceChildren(...active().map(k => el('a', { href: `#sec-${k}`, textContent: `${SECTIONS[k].no} ${SECTIONS[k].short}` })));
+    refresh();
+}
 
-    // 入力内容をリセット
-    function resetAllInputs() {
-        if (!confirm('すべての入力内容をリセットしますか？')) {
-            return;
-        }
-        
-        // すべてのチェックボックスをオフにする
-        document.querySelectorAll('.checkbox-group input[type="checkbox"]').forEach(cb => {
-            cb.checked = false;
-        });
-        
-        // すべてのテキストエリアをクリア
-        document.querySelectorAll('textarea').forEach(ta => {
-            ta.value = '';
-        });
-        
-        // すべてのカスタム入力フィールドをクリア
-        document.querySelectorAll('.custom-input').forEach(ci => {
-            ci.value = '';
-            ci.classList.remove('active');
-        });
-        
-        // セレクトボックスを初期値に戻す
-        const selects = ['batch-term-select', 'term-select', 'batch-committee-early', 'batch-committee-late', 'batch-committee-both', 
-                         'committee-early', 'committee-late', 'committee-both', 'batch-work-suffix', 'work-suffix'];
-        selects.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.selectedIndex = 0;
-        });
-        
-        // 仕事内容のセレクトボックスを更新
-        ['early', 'late', 'both'].forEach(type => {
-            if (document.getElementById('batch-committee-' + type)) {
-                updateBatchWorkContent(type);
+function renderSheet(s, k) {
+    const S = SECTIONS[k];
+    const chars = el('input', { type: 'number', min: 10, step: 10, value: state.chars[k], oninput: e => { state.chars[k] = clamp(e.target.value, 1, 1000, S.chars); changed(); } });
+    const free = el('textarea', { id: `free-${k}`, value: s.free[k], placeholder: S.placeholder, oninput: e => { s.free[k] = e.target.value; changed(); } });
+    return el('section', { className: 'sheet', id: `sec-${k}` },
+        el('div', { className: 'sheet-head' },
+            el('h2', { textContent: `${S.no} ${S.title}` }),
+            el('label', { className: 'target' }, '文字数の目安', chars, '字')),
+        ...(k === 'special' ? [renderDuties(s)] : S.cats.map(([c, name]) => renderCategory(s, c, name))),
+        el('div', { className: 'free' },
+            el('label', { className: 'field-label', htmlFor: `free-${k}` }, S.freeLabel, el('span', { className: 'hint', textContent: '最優先で文章に反映されます' })),
+            free));
+}
+
+function renderCategory(s, cat, name) {
+    const chips = el('div', { className: 'chips', role: 'group', 'aria-label': name });
+    const input = el('input', { type: 'text', placeholder: 'キーワードを探す・追加', 'aria-label': `${name}のキーワードを探す・追加` });
+    const add = el('button', { type: 'button', hidden: true, textContent: '追加' });
+    const none = el('p', { className: 'none', hidden: true, textContent: '一覧にはありません。「追加」を押すと、この一覧に加わります。' });
+    const listed = () => [...defaultKeywords[cat], ...getCustom(cat)];
+    const all = () => { const base = listed(); return [...base, ...s.kw[cat].filter(x => !base.includes(x))]; };
+
+    const draw = () => {
+        const mine = getCustom(cat);
+        chips.replaceChildren(...all().map(kw => {
+            const box = el('input', { type: 'checkbox', checked: s.kw[cat].includes(kw), onchange: e => {
+                s.kw[cat] = e.target.checked ? [...s.kw[cat], kw] : s.kw[cat].filter(x => x !== kw);
+                changed();
+            } });
+            const chip = el('span', { className: 'chip' }, el('label', {}, box, kw));
+            chip.dataset.kw = kw;
+            if (mine.includes(kw)) {
+                chip.classList.add('mine');
+                chip.append(el('button', { type: 'button', textContent: '×', title: '一覧から削除', 'aria-label': `「${kw}」を一覧から削除`, onclick: () => removeKeyword(cat, kw) }));
             }
-            if (document.getElementById('committee-' + type)) {
-                updateWorkContent(type);
-            }
-        });
-        
-        // フォーム表示を更新
-        updateBatchSpecialForm();
-        updateSpecialForm();
-        
-        // 文字数設定を初期値に戻す
-        document.getElementById('batch-char-learning').value = 40;
-        document.getElementById('batch-char-special').value = 60;
-        document.getElementById('batch-char-behavior').value = 60;
-        document.getElementById('char-count').value = 40;
-    }
-
-    // 初期化
-    window.onload = function(){
-        initAllKeywords();
-        initCommitteeSelects();
-        initBatchCommitteeSelects();
-        // 初期状態（一括入力タブ）では個別の文字数コントロールを非表示
-        document.getElementById('single-char-controls').style.display = 'none';
+            return chip;
+        }));
+        filter();
     };
-</script>
+    const filter = () => {
+        const q = input.value.trim();
+        let hits = 0;
+        [...chips.children].forEach(c => { const hit = c.dataset.kw.includes(q); c.hidden = !hit; if (hit) hits++; });
+        add.hidden = !q || listed().includes(q);
+        none.hidden = hits > 0;
+    };
+    const commit = () => {
+        const q = input.value.trim();
+        if (!q) return;
+        if (!listed().includes(q)) setCustom(cat, [...getCustom(cat), q]);
+        if (!s.kw[cat].includes(q)) s.kw[cat].push(q);
+        input.value = '';
+        draw();
+        changed();
+        input.focus();
+    };
+    input.oninput = filter;
+    input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commit(); } };
+    add.onclick = commit;
+    draw();
+    return el('div', { className: 'cat' },
+        el('div', { className: 'cat-head' }, el('h3', { textContent: name }), el('div', { className: 'finder' }, input, add)),
+        chips, none);
+}
 
+function removeKeyword(cat, kw) {
+    const before = getCustom(cat), s = student(), picked = s.kw[cat];
+    setCustom(cat, before.filter(x => x !== kw));
+    s.kw[cat] = picked.filter(x => x !== kw);
+    save();
+    renderForm();
+    toast(`「${kw}」を一覧から削除しました`, () => { setCustom(cat, before); s.kw[cat] = picked; save(); renderForm(); });
+}
+
+function renderDuties(s) {
+    const wrap = el('div', { className: 'cat' });
+    const modes = [['separate', '前期と後期で別の係'], ['both', '前後期とも同じ係']];
+    const draw = () => {
+        wrap.replaceChildren(
+            el('div', { className: 'switch', role: 'radiogroup', 'aria-label': '係の期間' }, ...modes.map(([v, text]) =>
+                el('label', {}, el('input', { type: 'radio', name: 'mode', checked: s.mode === v, onchange: () => { s.mode = v; draw(); changed(); wrap.querySelector('input:checked').focus(); } }), el('span', { textContent: text })))),
+            el('div', { className: 'terms' }, ...termsOf(s).map(t => renderTerm(s, t))));
+    };
+    draw();
+    return wrap;
+}
+
+function renderTerm(s, t) {
+    const d = s.duty[t];
+    const works = el('div');
+    const select = el('select', { id: `duty-${t}` },
+        el('option', { value: '', textContent: '選んでください' }),
+        ...Object.keys(committeeData).map(name => el('option', { value: name, textContent: name })),
+        el('option', { value: OTHER, textContent: 'その他（名前を入力）' }),
+        el('option', { value: NONE, textContent: '係なし' }));
+    select.value = d.c;
+    if (select.value !== d.c) { d.c = ''; select.value = ''; }
+    select.onchange = () => {
+        d.c = select.value;
+        d.w = committeeData[d.c] ? committeeData[d.c][0] : '';
+        drawWorks();
+        changed();
+    };
+    const text = (key, label) => el('input', { type: 'text', className: 'text', value: d[key], placeholder: label, 'aria-label': `${TERMS[t]}の${label}`, oninput: e => { d[key] = e.target.value; changed(); } });
+
+    const drawWorks = () => {
+        works.replaceChildren();
+        if (d.c === OTHER) { works.append(text('name', '委員会・係の名前'), text('own', '仕事内容')); return; }
+        const list = committeeData[d.c];
+        if (!list) return;
+        const own = text('own', '仕事内容を入力');
+        own.hidden = d.w !== CUSTOM;
+        const pick = (value, label) => el('label', {},
+            el('input', { type: 'radio', name: `work-${t}`, checked: d.w === value, onchange: () => { d.w = value; own.hidden = value !== CUSTOM; changed(); if (value === CUSTOM) own.focus(); } }),
+            el('span', { textContent: label }));
+        works.append(el('div', { className: 'works', role: 'radiogroup', 'aria-label': `${TERMS[t]}の仕事内容` }, ...list.map(w => pick(w, w)), pick(CUSTOM, '自分で入力する')), own);
+        if (t === 'both') {
+            works.append(el('p', { className: 'field-label works-title', textContent: '取り組みの姿勢' }),
+                el('div', { className: 'works', role: 'radiogroup', 'aria-label': '取り組みの姿勢' }, ...SUFFIXES.map(x => el('label', {},
+                    el('input', { type: 'radio', name: 'suffix', checked: s.suffix === x, onchange: () => { s.suffix = x; changed(); } }), el('span', { textContent: x })))));
+        }
+    };
+    drawWorks();
+    return el('div', { className: 'term' }, el('label', { className: 'field-label', htmlFor: `duty-${t}`, textContent: `${TERMS[t]}の委員会・係` }), select, works);
+}
+
+/* ---- 右のプロンプト ---- */
+function renderPanel() {
+    const keys = active(), n = state.current;
+    document.querySelectorAll('[name="scope"]').forEach(r => { r.checked = r.value === scope; });
+    $('scope-one').textContent = `${n}番だけ`;
+    document.querySelectorAll('[data-sec]').forEach(b => { b.checked = state.sections[b.dataset.sec]; b.disabled = b.checked && keys.length === 1; });
+    $('table-opt').hidden = scope !== 'one' || keys.length < 2;
+    $('as-table').checked = state.table;
+
+    const list = groups();
+    groupIndex = Math.min(groupIndex, Math.max(0, list.length - 1));
+    $('groups').hidden = scope !== 'many' || !list.length;
+    if (scope === 'many') {
+        $('groups').replaceChildren(...list.map((g, i) => el('label', {},
+            el('input', { type: 'radio', name: 'group', checked: i === groupIndex, onchange: () => { groupIndex = i; renderPanel(); $('groups').querySelector('input:checked').focus(); } }),
+            groupName(g), el('em', { textContent: copied.has(promptMany(g, keys)) ? 'コピー済み' : `${g.length}人` }))));
+    }
+
+    const text = currentPrompt();
+    let warn = '';
+    if (scope === 'one' && text) {
+        const missing = keys.filter(k => !sectionDone(student(), k)).map(k => SECTIONS[k].no);
+        if (missing.length) warn = `${missing.join('と')}の入力が足りません。このまま渡すと、AIが想像で書くことがあります。`;
+    } else if (scope === 'many') {
+        const partial = numbers().filter(x => statusOf(x) === 'partial');
+        if (partial.length) warn = `入力が途中の生徒は含まれていません：${partial.map(x => x + '番').join('、')}`;
+    }
+    $('warn').textContent = warn;
+    $('warn').hidden = !warn;
+    $('preview').textContent = text || (scope === 'one' ? 'キーワードや係を選ぶと、ここにAIへの指示文ができます。' : `入力が完了した生徒を、${GROUP_SIZE}人ずつまとめて指示文にします。完了した生徒はまだいません。`);
+    $('copy').disabled = !text;
+    $('copy').textContent = scope === 'one' ? `${n}番のプロンプトをコピー` : (list[groupIndex] ? `${groupName(list[groupIndex])}のプロンプトをコピー` : 'プロンプトをコピー');
+}
+
+function refresh() {
+    const s = student();
+    [...$('jump').children].forEach((a, i) => { a.dataset.done = sectionDone(s, active()[i]); });
+    $('clear-student').disabled = statusOf(state.current) === 'empty';
+    renderRoster();
+    renderPanel();
+}
+function changed() { save(); refresh(); }
+
+function goTo(n, toTop) {
+    if (n < 1 || n > state.count) return;
+    state.current = n;
+    save();
+    setView('input');
+    renderForm();
+    if (toTop) window.scrollTo(0, 0);
+}
+
+function setView(v) {
+    view = v;
+    $('app').dataset.view = v;
+    document.querySelectorAll('.views button').forEach(b => { b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+    if (v === 'results') renderResults();
+}
+
+/* ==================================================================
+   AIの回答の読み取り
+   ================================================================== */
+const half = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+const HEADING = /^(番号|学習における特徴等?|学習|特別活動に関する事実及び所見|特別活動の記録|特別活動|行動の特徴、?特技等?|行動の特徴|行動|[A-D])?$/;
+const cleanCell = s => s.replace(/<br\s*\/?>/gi, '').replace(/\*\*/g, '').replace(/^#+\s*/, '').trim();
+function splitMark(s) {
+    const m = half(s).match(/^[(（]([1-3])[)）]\s*/);
+    return m ? { key: KEYS[m[1] - 1], body: s.slice(m[0].length).trim() } : { key: null, body: s.trim() };
+}
+const bodyOf = s => splitMark(s).body;
+
+function rowFromCells(cells, keys) {
+    const row = { no: null };
+    const m = half(cells[0] || '').match(/^(?:No\.?\s*)?(\d{1,2})\s*番?$/i);
+    if (m) row.no = Number(m[1]);
+    const rest = m ? cells.slice(1) : cells;
+    if (rest.every(c => HEADING.test(bodyOf(c)))) return null;
+    let marked = false;
+    rest.forEach(c => { const { key, body } = splitMark(c); if (key && body) { row[key] = body; marked = true; } });
+    if (!marked) {
+        const filled = rest.filter(Boolean);
+        if (filled.length !== keys.length) return null;
+        filled.forEach((c, i) => { row[keys[i]] = c; });
+    }
+    return row;
+}
+
+function parseReply(text, keys) {
+    const rows = [];
+    let cur = null, sec = null;
+    const flush = () => { if (cur && KEYS.some(k => cur[k])) rows.push(cur); cur = null; sec = null; };
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+        const line = raw.trim();
+        if (!line) continue;
+        const pipe = (line.match(/\|/g) || []).length >= 2;
+        if (pipe || raw.includes('\t')) {
+            flush();
+            if (/^[\s|:\-–—]+$/.test(line)) continue;
+            const cells = (pipe ? line.replace(/^\|/, '').replace(/\|$/, '').split('|') : raw.split('\t')).map(cleanCell);
+            const row = rowFromCells(cells, keys);
+            if (row) rows.push(row);
+            continue;
+        }
+        let rest = cleanCell(line);
+        const head = half(rest).match(/^(?:出席番号|生徒)?\s*(\d{1,2})\s*番\s*[::、]?\s*/);
+        if (head && (head[0].length === rest.length || splitMark(rest.slice(head[0].length)).key)) {
+            flush();
+            cur = { no: Number(head[1]) };
+            rest = rest.slice(head[0].length);
+            if (!rest) continue;
+        }
+        for (const part of rest.split(/(?<=。)\s*(?=[(（][1-3１-３][)）])/)) {
+            const { key, body } = splitMark(part);
+            if (key) {
+                if (cur && cur[key]) flush();
+                cur = cur || { no: null };
+                sec = key;
+                cur[key] = HEADING.test(body) ? '' : body;
+            } else if (cur && sec && !/。$/.test(cur[sec])) {
+                cur[sec] += body;
+            }
+        }
+    }
+    flush();
+    return rows;
+}
+
+function readPaste() {
+    const note = $('paste-note'), text = $('paste').value;
+    if (!text.trim()) { note.textContent = 'AIの回答を貼り付けてから押してください。'; return; }
+    const rows = parseReply(text, active());
+    const target = Number($('paste-to').value);
+    const unnamed = rows.filter(r => r.no === null);
+    const named = rows.filter(r => r.no !== null && r.no >= 1 && r.no <= state.count);
+    const outside = rows.filter(r => r.no !== null && !(r.no >= 1 && r.no <= state.count)).map(r => r.no);
+    const use = [...named];
+    const problems = [];
+    if (unnamed.length === 1 && !named.length) use.push({ ...unnamed[0], no: target });
+    else if (unnamed.length) problems.push(`番号のない文章が${unnamed.length}人分あり、どの生徒のものか分からないため読み込んでいません。`);
+    if (outside.length) problems.push(`クラスの人数を超える番号（${outside.join('、')}番）は読み込んでいません。`);
+    const seen = new Set(), twice = new Set();
+    use.forEach(r => { if (seen.has(r.no)) twice.add(r.no); seen.add(r.no); });
+    if (twice.size) problems.push(`${[...twice].join('、')}番の文章が2つ以上あったため、後のものを使いました。`);
+
+    if (!use.length) {
+        note.textContent = problems.join(' ') || '文章を見つけられませんでした。「(1)」から始まる文章か、AIが作った表を貼り付けてください。';
+        return;
+    }
+    const before = JSON.stringify(state.results);
+    use.forEach(r => {
+        const to = state.results[r.no] || (state.results[r.no] = { learning: '', special: '', behavior: '' });
+        KEYS.forEach(k => { if (r[k]) to[k] = SECTIONS[k].no + r[k]; });
+    });
+    save();
+    $('paste').value = '';
+    renderResults();
+    const nos = [...seen].sort((a, b) => a - b);
+    note.textContent = [`${nos.length}人分を読み込みました（${nos.map(x => x + '番').join('、')}）。`, ...problems].join(' ');
+    toast(`${nos.length}人分を読み込みました`, () => { state.results = JSON.parse(before); save(); renderResults(); note.textContent = ''; });
+}
+
+/* ---- 確認画面 ---- */
+const lengthOf = s => [...bodyOf(s).replace(/\s/g, '')].length;
+const resultNumbers = () => numbers().filter(n => state.results[n] && KEYS.some(k => state.results[n][k]));
+const oneLine = s => s.replace(/\s*[\t\r\n]+\s*/g, '');
+
+function renderResults() {
+    $('paste-to').replaceChildren(...numbers().map(n => el('option', { value: n, textContent: `${n}番` })));
+    $('paste-to').value = state.current;
+    $('with-no').checked = state.withNo;
+    const nos = resultNumbers();
+    $('copy-excel').disabled = !nos.length;
+    const keys = KEYS.filter(k => state.sections[k] || nos.some(n => state.results[n][k]));
+    $('rows').style.setProperty('--cols', keys.length);
+    $('rows').replaceChildren(...(nos.length ? nos.map(n => el('div', { className: 'row' }, el('div', { className: 'no', textContent: `${n}番` }), ...keys.map(k => renderCell(n, k)))) :
+        [el('p', { className: 'empty', textContent: 'まだ文章がありません。上の欄にAIの回答を貼り付けて「読み込む」を押すと、ここに並びます。' })]));
+}
+
+function renderCell(n, k) {
+    const r = state.results[n], count = el('span');
+    const box = el('textarea', { value: r[k], 'aria-label': `${n}番 ${SECTIONS[k].no} ${SECTIONS[k].title}`, oninput: e => { r[k] = e.target.value; save(); measure(); } });
+    const measure = () => {
+        const len = lengthOf(r[k]), goal = state.chars[k];
+        const off = !len ? '' : len > goal * 1.25 ? ' 長め' : len < goal * 0.6 ? ' 短め' : '';
+        count.textContent = `${len}字（目安${goal}字）${off}`;
+        count.className = off ? 'off' : '';
+    };
+    measure();
+    const copy = el('button', { type: 'button', className: 'plain', textContent: 'コピー', onclick: async () => { if (await copyText(oneLine(r[k]))) toast(`${n}番の${SECTIONS[k].no}をコピーしました`); } });
+    return el('div', { className: 'cell' }, box, el('div', { className: 'cell-foot' }, count, copy));
+}
+
+async function copyExcel() {
+    const nos = resultNumbers();
+    const keys = KEYS.filter(k => state.sections[k] || nos.some(n => state.results[n][k]));
+    const text = nos.map(n => [...(state.withNo ? [n] : []), ...keys.map(k => oneLine(state.results[n][k]))].join('\t')).join('\r\n');
+    if (await copyText(text)) toast(`${nos.length}人分をコピーしました。Excelのセルを選んで貼り付けてください。`);
+}
+
+/* ==================================================================
+   設定・バックアップ
+   ================================================================== */
+function saveFile() {
+    const custom = Object.fromEntries(CATS.map(c => [c, getCustom(c)]));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'yoroku-kun', state, custom }, null, 1)], { type: 'application/json' }));
+    const d = new Date(), p = x => String(x).padStart(2, '0');
+    el('a', { href: url, download: `要録くん_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}.json` }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function loadFile(file) {
+    let data;
+    try { data = JSON.parse(await file.text()); } catch (e) { data = null; }
+    if (!data || data.app !== 'yoroku-kun' || !data.state) { $('settings').close(); toast('要録くんのバックアップファイルではないようです。'); return; }
+    const before = state, beforeCustom = CATS.map(c => getCustom(c));
+    state = normalizeState(data.state);
+    CATS.forEach(c => {
+        const add = data.custom && Array.isArray(data.custom[c]) ? data.custom[c].filter(x => typeof x === 'string') : [];
+        setCustom(c, [...new Set([...getCustom(c), ...add])].filter(x => !defaultKeywords[c].includes(x)));
+    });
+    save();
+    $('settings').close();
+    redraw();
+    toast('バックアップを読み込みました', () => { state = before; CATS.forEach((c, i) => setCustom(c, beforeCustom[i])); save(); redraw(); });
+}
+
+function redraw() { renderForm(); if (view === 'results') renderResults(); }
+
+/* ==================================================================
+   起動
+   ================================================================== */
+KEYS.forEach(k => {
+    const box = el('input', { type: 'checkbox', onchange: e => { state.sections[k] = e.target.checked; save(); renderForm(); } });
+    box.dataset.sec = k;
+    $('sec-opts').append(el('label', { className: 'tick' }, box, `${SECTIONS[k].no} ${SECTIONS[k].short}`));
+});
+document.querySelectorAll('.views button').forEach(b => { b.onclick = () => { setView(b.dataset.view); window.scrollTo(0, 0); }; });
+document.querySelectorAll('[name="scope"]').forEach(r => { r.onchange = () => { scope = r.value; renderPanel(); }; });
+$('prev').onclick = () => goTo(state.current - 1);
+$('next').onclick = () => goTo(state.current + 1);
+$('next-bottom').onclick = () => goTo(state.current + 1, true);
+$('as-table').onchange = e => { state.table = e.target.checked; changed(); };
+$('with-no').onchange = e => { state.withNo = e.target.checked; save(); };
+$('copy').onclick = async () => {
+    const text = currentPrompt();
+    if (!text || !(await copyText(text))) return;
+    copied.add(text);
+    renderPanel();
+    toast('コピーしました。AIを開いて貼り付けてください。');
+};
+$('clear-student').onclick = () => {
+    const n = state.current, before = state.students[n];
+    state.students[n] = blankStudent();
+    save();
+    renderForm();
+    toast(`${n}番の入力を消しました`, () => { state.students[n] = before; save(); renderForm(); });
+};
+$('read-paste').onclick = readPaste;
+$('copy-excel').onclick = copyExcel;
+$('toast-undo').onclick = () => { $('toast').hidden = true; if (undoFn) undoFn(); };
+$('open-settings').onclick = () => { $('count').value = state.count; $('settings').showModal(); };
+$('close-settings').onclick = () => $('settings').close();
+$('count').onchange = e => {
+    state.count = clamp(e.target.value, 1, 60, state.count);
+    e.target.value = state.count;
+    state.current = Math.min(state.current, state.count);
+    save();
+    redraw();
+};
+$('save-file').onclick = saveFile;
+$('load-file').onclick = () => $('file').click();
+$('file').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; };
+$('clear-all').onclick = () => {
+    const before = state;
+    state = normalizeState({ ...state, students: {}, results: {}, current: 1 });
+    save();
+    $('settings').close();
+    redraw();
+    toast('全員分を消しました', () => { state = before; save(); redraw(); });
+};
+
+setView('input');
+renderForm();
+</script>
 </body>
 </html>
