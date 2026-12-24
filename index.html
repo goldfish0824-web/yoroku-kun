@@ -45,7 +45,7 @@ h1, h2, h3, p, fieldset { margin: 0; padding: 0; border: 0; }
 .app[data-view="input"] .results { display: none; }
 
 /* ---- 左: 黒板の出席番号 ---- */
-.rail { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--board); color: var(--chalk); padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 16px; }
+.rail { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-color: #6f9a8d transparent; background: var(--board); color: var(--chalk); padding: 20px 18px 14px; display: flex; flex-direction: column; gap: 16px; }
 .brand { font-size: 25px; font-weight: 700; line-height: 1.2; letter-spacing: .04em; }
 .brand small { display: block; margin-top: 5px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--chalk-dim); }
 .views { display: grid; gap: 2px; margin: 0 -8px; }
@@ -216,7 +216,7 @@ dialog h2 { font-size: 20px; }
     .rail { position: static; height: auto; grid-row: auto; gap: 12px; padding: 16px; }
     .views { grid-template-columns: 1fr 1fr; margin: 0; }
     .views button { text-align: center; padding: 10px 4px; }
-    .roster { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42px; overflow-x: auto; margin: 0 -16px; padding: 5px 16px; }
+    .roster { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 42px; overflow-x: auto; scrollbar-width: thin; margin: 0 -16px; padding: 5px 16px 10px; }
     .seat { height: 40px; }
     .main { padding: 0 16px 20px; }
     .bar { margin: 0 -16px; padding: 8px 16px; gap: 4px 12px; }
